@@ -1,0 +1,3624 @@
+<!DOCTYPE html>
+<html lang="es-AR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kubik3D · Personalizador 3D y Tienda · Cubre Ganchera Fox</title>
+
+  <!-- Google Fonts: Space Grotesk + Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            kubik: {
+              bg: '#090A0D',
+              surface: '#111318',
+              card: '#171A21',
+              elevated: '#1F232D',
+              border: '#282D39',
+              green: '#00E640',
+              neon: '#18FF5A',
+              muted: '#9CA3AF',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Three.js r128 + OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    html, body {
+      background-color: #090A0D;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar oscuro técnico */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0f14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b3140;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00E640;
+    }
+
+    /* Slider Vista Explosiva */
+    input[type="range"].kubik-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #282D39;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].kubik-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #18FF5A;
+      border: 2px solid #090A0D;
+      box-shadow: 0 0 12px rgba(24, 255, 90, 0.65);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].kubik-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+    input[type="range"].kubik-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #18FF5A;
+      border: 2px solid #090A0D;
+      box-shadow: 0 0 12px rgba(24, 255, 90, 0.65);
+      cursor: pointer;
+    }
+
+    /* Fondos de iluminación del visor 3D */
+    #viewport-wrapper.env-estudio {
+      background: radial-gradient(circle at 50% 42%, #232833 0%, #14171F 54%, #090A0D 100%);
+    }
+    #viewport-wrapper.env-dia {
+      background: radial-gradient(circle at 50% 35%, #374152 0%, #1E2430 58%, #10141C 100%);
+    }
+    #viewport-wrapper.env-showroom {
+      background: radial-gradient(circle at 50% 44%, #1A2B20 0%, #0E1315 55%, #07080B 100%);
+    }
+
+    canvas#three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      outline: none;
+    }
+
+    /* Animaciones suaves */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.22s ease-out forwards;
+    }
+
+    /* Drawer lateral carrito */
+    #cart-drawer-panel {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="bg-kubik-bg text-white antialiased selection:bg-kubik-green selection:text-black min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER PROFESIONAL KUBIK3D ==================== -->
+  <header class="sticky top-0 z-30 border-b border-kubik-border bg-kubik-bg/92 backdrop-blur-md">
+    <div class="max-w-[1640px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <!-- Marca Kubik3D -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-kubik-card border border-kubik-green/45 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(0,230,64,0.22)]">
+          <svg class="w-6 h-6 text-kubik-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2L20.5 7V17L12 22L3.5 17V7L12 2Z" />
+            <path d="M12 22V12" />
+            <path d="M20.5 7L12 12L3.5 7" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-lg sm:text-2xl font-bold tracking-tight text-kubik-neon leading-none">
+              Kubik<span class="text-white">3D</span>
+            </h1>
+            <span class="hidden md:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-kubik-card border border-kubik-border text-kubik-muted">
+              Mendoza · AR
+            </span>
+            <span id="sync-badge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-kubik-card border border-kubik-border text-kubik-muted">
+              <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-kubik-green animate-pulse"></span>
+              <span id="sync-text">Conectando</span>
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-kubik-muted truncate mt-0.5">
+            Personalizador 3D · Cubre Ganchera Fox
+          </p>
+        </div>
+      </div>
+
+      <!-- Acciones derechas: Badge Admin verificado + Botón Admin + Carrito -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Insignia de Admin verificado por correo -->
+        <div id="verified-admin-pill" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-kubik-green/12 border border-kubik-green/40 text-[11px] font-semibold text-kubik-neon">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <span id="verified-admin-email" class="max-w-[160px] truncate">Admin verificado</span>
+        </div>
+
+        <!-- Botón Carrito con contador total de unidades -->
+        <button id="btn-open-cart" type="button"
+          class="relative inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-kubik-card hover:bg-kubik-elevated border border-kubik-border hover:border-kubik-green/60 text-white transition-all cursor-pointer">
+          <svg class="w-4 h-4 text-kubik-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          <span class="hidden sm:inline">Carrito</span>
+          <span id="header-cart-badge"
+            class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-kubik-green text-black">
+            0
+          </span>
+        </button>
+
+        <!-- Botón Modo Admin / Tienda -->
+        <button id="btn-mode-toggle" type="button"
+          class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-kubik-border bg-kubik-card hover:border-kubik-green/60 hover:text-kubik-neon transition-all cursor-pointer">
+          <svg id="icon-mode-lock" class="w-4 h-4 text-kubik-green shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span id="btn-mode-label">Admin</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+  <main class="flex-1 max-w-[1640px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+
+    <!-- ========== COLUMNA IZQUIERDA: VISOR 3D INTERACTIVO ========== -->
+    <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-3">
+      <div id="viewport-wrapper" class="env-estudio relative w-full h-[54vh] min-h-[370px] sm:h-[62vh] lg:h-[calc(100vh-148px)] lg:min-h-[550px] rounded-2xl border border-kubik-border overflow-hidden shadow-2xl">
+        <!-- Canvas Three.js -->
+        <canvas id="three-canvas"></canvas>
+
+        <!-- HUD Superior: Pieza activa + Selector de Iluminación + Captura PNG -->
+        <div class="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+          <div class="pointer-events-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/70 backdrop-blur-md border border-white/10 text-xs text-kubik-muted">
+            <span class="w-2 h-2 rounded-full bg-kubik-neon shadow-[0_0_8px_#18FF5A]"></span>
+            <span id="hud-selected-part">Tocá una pieza o girá en 360°</span>
+          </div>
+
+          <div class="pointer-events-auto flex items-center gap-1.5 flex-wrap justify-end">
+            <!-- Selector rápido de iluminación -->
+            <div class="inline-flex items-center p-1 rounded-xl bg-black/75 backdrop-blur-md border border-white/12">
+              <button type="button" data-light="estudio" class="light-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-kubik-green text-black transition-all cursor-pointer">Estudio Vivo</button>
+              <button type="button" data-light="dia" class="light-btn px-2 py-1 rounded-lg text-[11px] font-medium text-kubik-muted hover:text-white transition-all cursor-pointer">Luz Día</button>
+              <button type="button" data-light="showroom" class="light-btn px-2 py-1 rounded-lg text-[11px] font-medium text-kubik-muted hover:text-white transition-all cursor-pointer">Showroom</button>
+            </div>
+
+            <!-- Botón Guardar Foto PNG -->
+            <button id="btn-screenshot" type="button" title="Descargar foto PNG del diseño actual"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/75 hover:bg-kubik-green hover:text-black backdrop-blur-md border border-white/15 hover:border-kubik-green text-xs font-semibold text-white transition-all cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span class="hidden sm:inline">Foto PNG</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- HUD Inferior: Vista Explosiva + Vistas rápidas de cámara -->
+        <div class="absolute bottom-3 left-3 right-3 flex flex-col gap-2 pointer-events-none">
+          <!-- Control Vista Explosiva -->
+          <div class="pointer-events-auto self-center sm:self-end flex items-center gap-2.5 px-3 py-2 rounded-xl bg-black/75 backdrop-blur-md border border-white/12">
+            <button id="btn-explode-toggle" type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-kubik-elevated hover:bg-kubik-green/20 text-white border border-kubik-border transition-all cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-kubik-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+              <span>Vista Explosiva</span>
+            </button>
+            <input id="explode-slider" type="range" min="0" max="100" value="0" aria-label="Separar las 3 piezas"
+              class="kubik-slider w-24 sm:w-32" />
+            <span id="explode-percent" class="text-[11px] font-mono text-kubik-muted w-8 text-right">0%</span>
+          </div>
+
+          <!-- Vistas de cámara + Auto-rotar -->
+          <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-white/12">
+            <button data-cam="front" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-kubik-muted hover:text-white hover:bg-white/10 transition-all cursor-pointer">Frente</button>
+            <button data-cam="threeQuarter" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-kubik-green/18 text-kubik-neon border border-kubik-green/45 transition-all cursor-pointer">3/4</button>
+            <button data-cam="side" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-kubik-muted hover:text-white hover:bg-white/10 transition-all cursor-pointer">Lateral</button>
+            <button data-cam="back" type="button" class="cam-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-kubik-muted hover:text-white hover:bg-white/10 transition-all cursor-pointer">Atrás (Palo)</button>
+            <div class="w-px h-4 bg-white/15 mx-0.5 hidden sm:block"></div>
+            <button id="btn-autorotate" type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-kubik-muted hover:text-white hover:bg-white/10 border border-transparent transition-all cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+              </svg>
+              <span>Auto-rotar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chips rápidos de las 3 piezas debajo del visor -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-quick-part="cuerpoPrincipal"
+          class="quick-part-pill flex items-center justify-center gap-2 p-2.5 rounded-xl bg-kubik-surface border border-kubik-border hover:border-kubik-green/50 transition-all cursor-pointer">
+          <span id="pill-dot-cuerpoPrincipal" class="w-4 h-4 rounded-full border border-white/35 shrink-0"></span>
+          <span class="text-xs font-semibold truncate">Cuerpo Principal</span>
+        </button>
+        <button type="button" data-quick-part="cuerpoMedio"
+          class="quick-part-pill flex items-center justify-center gap-2 p-2.5 rounded-xl bg-kubik-surface border border-kubik-border hover:border-kubik-green/50 transition-all cursor-pointer">
+          <span id="pill-dot-cuerpoMedio" class="w-4 h-4 rounded-full border border-white/35 shrink-0"></span>
+          <span class="text-xs font-semibold truncate">Cuerpo del Medio</span>
+        </button>
+        <button type="button" data-quick-part="paloSoporte"
+          class="quick-part-pill flex items-center justify-center gap-2 p-2.5 rounded-xl bg-kubik-surface border border-kubik-border hover:border-kubik-green/50 transition-all cursor-pointer">
+          <span id="pill-dot-paloSoporte" class="w-4 h-4 rounded-full border border-white/35 shrink-0"></span>
+          <span class="text-xs font-semibold truncate">Palo de Soporte</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== COLUMNA DERECHA: TIENDA CLIENTE O PANEL ADMIN ========== -->
+    <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto pr-0 lg:pr-1">
+
+      <!-- ==================== VISTA CLIENTE (PERSONALIZACIÓN + CARRITO) ==================== -->
+      <div id="client-view" class="flex flex-col gap-4">
+
+        <!-- Panel Selector de Colores -->
+        <div class="rounded-2xl bg-kubik-surface border border-kubik-border p-4">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="font-display text-base sm:text-lg font-bold text-white leading-tight">Personalizá tu Fox</h2>
+              <p class="text-xs text-kubik-muted mt-0.5">Elegí el color de cada pieza en tiempo real</p>
+            </div>
+            <div id="unit-price-badge" class="text-right shrink-0">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-kubik-green/12 text-kubik-neon border border-kubik-green/35">
+                A confirmar
+              </span>
+            </div>
+          </div>
+
+          <!-- Pestañas de las 3 partes -->
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-kubik-bg border border-kubik-border mb-3.5">
+            <button type="button" data-client-tab="cuerpoPrincipal"
+              class="client-tab px-2 py-2.5 rounded-lg text-xs font-semibold transition-all text-center cursor-pointer">
+              <span class="block">Cuerpo</span>
+              <span class="block text-[10px] font-normal opacity-80">Principal</span>
+            </button>
+            <button type="button" data-client-tab="cuerpoMedio"
+              class="client-tab px-2 py-2.5 rounded-lg text-xs font-semibold transition-all text-center cursor-pointer">
+              <span class="block">Cuerpo</span>
+              <span class="block text-[10px] font-normal opacity-80">del Medio</span>
+            </button>
+            <button type="button" data-client-tab="paloSoporte"
+              class="client-tab px-2 py-2.5 rounded-lg text-xs font-semibold transition-all text-center cursor-pointer">
+              <span class="block">Palo de</span>
+              <span class="block text-[10px] font-normal opacity-80">Soporte</span>
+            </button>
+          </div>
+
+          <!-- Info de parte activa -->
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-kubik-card border border-kubik-border mb-3">
+            <div class="min-w-0">
+              <p id="client-part-title" class="text-xs font-bold text-white">Cuerpo Principal</p>
+              <p id="client-part-desc" class="text-[11px] text-kubik-muted truncate">Marco exterior, ojos en relieve y base trasera</p>
+            </div>
+            <span id="client-part-count" class="text-[11px] text-kubik-neon font-mono shrink-0">0 disp.</span>
+          </div>
+
+          <!-- Grilla de Swatches Vivos -->
+          <div id="client-swatches-grid" class="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-1">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+
+        <!-- Tarjeta Resumen + Cantidad + Agregar al Carrito -->
+        <div class="rounded-2xl bg-kubik-surface border border-kubik-border p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-kubik-neon shadow-[0_0_8px_#18FF5A]"></span>
+              Tu Combinación Actual
+            </h3>
+            <button id="btn-reset-default" type="button" class="text-[11px] font-medium text-kubik-muted hover:text-kubik-neon transition-colors cursor-pointer">
+              Clásica Kubik
+            </button>
+          </div>
+
+          <!-- Resumen 3 partes -->
+          <div id="summary-list" class="space-y-1.5">
+            <!-- Renderizado dinámico -->
+          </div>
+
+          <!-- Selector de cantidad para este diseño -->
+          <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-kubik-card border border-kubik-border">
+            <div>
+              <p class="text-xs font-semibold text-white">Cantidad de este diseño</p>
+              <p id="current-design-subtotal" class="text-[11px] text-kubik-muted">Elegí cuántas unidades querés sumar</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-qty-minus" type="button" aria-label="Restar cantidad"
+                class="w-9 h-9 rounded-xl bg-kubik-bg hover:bg-kubik-elevated border border-kubik-border text-white font-bold text-base flex items-center justify-center transition-all cursor-pointer">
+                −
+              </button>
+              <span id="design-qty-value" class="w-8 text-center font-mono font-bold text-base text-white">1</span>
+              <button id="btn-qty-plus" type="button" aria-label="Sumar cantidad"
+                class="w-9 h-9 rounded-xl bg-kubik-bg hover:bg-kubik-elevated border border-kubik-border text-white font-bold text-base flex items-center justify-center transition-all cursor-pointer">
+                +
+              </button>
+            </div>
+          </div>
+
+          <!-- Botones de compra -->
+          <div class="space-y-2">
+            <button id="btn-add-to-cart" type="button"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl text-sm font-bold bg-kubik-green hover:bg-kubik-neon text-black shadow-[0_0_24px_rgba(0,230,64,0.32)] transition-all cursor-pointer">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1"></circle>
+                <circle cx="20" cy="21" r="1"></circle>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+              </svg>
+              <span>Agregar al carrito</span>
+            </button>
+
+            <button id="btn-order-now" type="button"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-kubik-card hover:bg-kubik-elevated text-white border border-kubik-border hover:border-kubik-green/50 transition-all cursor-pointer">
+              <svg class="w-4 h-4 text-kubik-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              </svg>
+              <span>Pedir este diseño ahora</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PANEL ADMINISTRADOR ==================== -->
+      <div id="admin-view" class="hidden flex-col gap-4">
+        <div class="rounded-2xl bg-kubik-surface border border-kubik-green/45 p-4 space-y-4">
+          <!-- Cabecera Admin -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-kubik-neon bg-kubik-green/12 px-2 py-0.5 rounded-md border border-kubik-green/35">
+                  Panel Administrador
+                </span>
+                <span id="admin-auth-method-badge" class="text-[10px] text-kubik-muted font-mono"></span>
+              </div>
+              <h2 class="font-display text-base font-bold text-white">Gestión Kubik3D</h2>
+            </div>
+
+            <!-- Pestañas Admin: Colores / Pedidos / Tienda -->
+            <div class="grid grid-cols-3 gap-1 bg-kubik-bg p-1 rounded-xl border border-kubik-border w-full sm:w-auto">
+              <button type="button" data-admin-section="colors" class="admin-sec-btn px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Colores</button>
+              <button type="button" data-admin-section="orders" class="admin-sec-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer flex items-center justify-center gap-1">
+                <span>Pedidos</span>
+                <span id="admin-orders-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] bg-kubik-green text-black font-bold">0</span>
+              </button>
+              <button type="button" data-admin-section="settings" class="admin-sec-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Tienda</button>
+            </div>
+          </div>
+
+          <!-- ========== SECCIÓN ADMIN 1: GESTIÓN DE COLORES ========== -->
+          <div id="admin-section-colors" class="space-y-4">
+            <!-- Selector de parte -->
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-kubik-muted mb-1.5">Pieza a administrar</label>
+              <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-kubik-bg border border-kubik-border">
+                <button type="button" data-admin-part="cuerpoPrincipal" class="admin-part-tab px-2 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer">Principal</button>
+                <button type="button" data-admin-part="cuerpoMedio" class="admin-part-tab px-2 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer">Del Medio</button>
+                <button type="button" data-admin-part="paloSoporte" class="admin-part-tab px-2 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer">Palo</button>
+              </div>
+            </div>
+
+            <!-- Formulario Agregar / Editar Color -->
+            <form id="admin-color-form" class="p-3.5 rounded-xl bg-kubik-card border border-kubik-border space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 id="form-color-heading" class="text-xs font-bold uppercase tracking-wider text-kubik-neon">Nuevo filamento</h3>
+                <button id="btn-cancel-edit" type="button" class="hidden text-[11px] text-kubik-muted hover:text-white cursor-pointer">Cancelar</button>
+              </div>
+
+              <input type="hidden" id="edit-color-id" value="" />
+
+              <div>
+                <label for="input-color-name" class="block text-xs text-kubik-muted mb-1">Nombre del color</label>
+                <input id="input-color-name" type="text" required maxlength="40" placeholder="Ej: Verde Flúo Kubik, Rojo Racing"
+                  class="w-full px-3 py-2 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-sm text-white placeholder-neutral-600" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="input-color-hex" class="block text-xs text-kubik-muted mb-1">Color (HEX)</label>
+                  <div class="flex items-center gap-2 bg-kubik-bg border border-kubik-border rounded-xl px-2 py-1.5 focus-within:border-kubik-green">
+                    <input id="input-color-picker" type="color" value="#00FF2A"
+                      class="w-8 h-7 rounded-lg cursor-pointer bg-transparent border-0 p-0" />
+                    <input id="input-color-hex" type="text" value="#00FF2A" maxlength="7" required
+                      class="w-full bg-transparent text-xs font-mono uppercase text-white focus:outline-none" />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="input-color-finish" class="block text-xs text-kubik-muted mb-1">Acabado</label>
+                  <select id="input-color-finish"
+                    class="w-full px-2.5 py-2 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-xs text-white">
+                    <option value="brillante">Brillante / PETG</option>
+                    <option value="satinado">Satinado / PLA+</option>
+                    <option value="fluo">Fluorescente</option>
+                    <option value="mate">Mate</option>
+                    <option value="silk">Metálico / Silk</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input id="input-color-stock" type="checkbox" checked class="sr-only peer" />
+                  <div class="w-9 h-5 bg-neutral-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-kubik-green"></div>
+                  <span class="text-xs text-kubik-muted">En stock</span>
+                </label>
+
+                <button id="btn-preview-form-color" type="button"
+                  class="text-[11px] font-semibold text-kubik-neon hover:underline cursor-pointer">
+                  Probar en 3D
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <button id="btn-save-color" type="submit"
+                  class="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-kubik-green hover:bg-kubik-neon text-black transition-all cursor-pointer">
+                  Agregar a esta parte
+                </button>
+                <button id="btn-add-all-parts" type="button"
+                  class="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-kubik-elevated hover:bg-white/10 text-white border border-kubik-border transition-all cursor-pointer">
+                  Agregar a las 3 partes
+                </button>
+              </div>
+            </form>
+
+            <!-- Copiar paleta entre partes -->
+            <div class="p-3 rounded-xl bg-kubik-card border border-kubik-border flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-kubik-muted">Copiar paleta actual a:</span>
+              <div class="flex items-center gap-1.5">
+                <select id="select-copy-target"
+                  class="px-2.5 py-1.5 rounded-lg bg-kubik-bg border border-kubik-border text-xs text-white focus:outline-none focus:border-kubik-green">
+                  <option value="cuerpoMedio">Cuerpo del Medio</option>
+                  <option value="paloSoporte">Palo de Soporte</option>
+                </select>
+                <button id="btn-copy-palette" type="button"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-kubik-elevated hover:border-kubik-green border border-kubik-border text-white transition-all cursor-pointer">
+                  Copiar
+                </button>
+              </div>
+            </div>
+
+            <!-- Lista de colores de la pieza activa -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 id="admin-list-title" class="text-xs font-semibold text-white">Colores cargados</h3>
+                <span id="admin-list-count" class="text-[11px] font-mono text-kubik-muted">0</span>
+              </div>
+              <div id="admin-colors-list" class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                <!-- Renderizado dinámico -->
+              </div>
+            </div>
+          </div>
+
+          <!-- ========== SECCIÓN ADMIN 2: HISTORIAL DE PEDIDOS ========== -->
+          <div id="admin-section-orders" class="hidden space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-kubik-neon">Pedidos recibidos</h3>
+                <p class="text-[11px] text-kubik-muted">Actualizados en tiempo real desde la tienda</p>
+              </div>
+              <span id="orders-total-count" class="text-xs font-mono px-2 py-0.5 rounded-lg bg-kubik-card border border-kubik-border text-kubik-muted">0</span>
+            </div>
+
+            <div id="admin-orders-list" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
+              <!-- Renderizado dinámico -->
+            </div>
+          </div>
+
+          <!-- ========== SECCIÓN ADMIN 3: CONFIGURACIÓN DE TIENDA ========== -->
+          <div id="admin-section-settings" class="hidden space-y-3.5">
+            <!-- Precio unitario -->
+            <div class="p-3.5 rounded-xl bg-kubik-card border border-kubik-border space-y-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-kubik-neon">Precio unitario (ARS)</h3>
+              <p class="text-[11px] text-kubik-muted">Poné <span class="font-mono text-white">0</span> si preferís mostrar "Precio a confirmar por WhatsApp".</p>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-kubik-muted">$</span>
+                <input id="input-unit-price" type="number" min="0" step="100" placeholder="0"
+                  class="w-full pl-7 pr-3 py-2 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-sm font-mono text-white" />
+              </div>
+            </div>
+
+            <!-- WhatsApp pedidos -->
+            <div class="p-3.5 rounded-xl bg-kubik-card border border-kubik-border space-y-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-kubik-neon">WhatsApp de Pedidos</h3>
+              <p class="text-[11px] text-kubik-muted">Número con código de país y área sin signos (por defecto <span class="font-mono text-white">542616595758</span>).</p>
+              <input id="input-whatsapp" type="text" placeholder="542616595758"
+                class="w-full px-3 py-2 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-sm font-mono text-white" />
+            </div>
+
+            <!-- Correo Administrador -->
+            <div class="p-3.5 rounded-xl bg-kubik-card border border-kubik-border space-y-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-kubik-neon">Correo Administrador (Acceso directo)</h3>
+              <p class="text-[11px] text-kubik-muted">Cuenta Google autorizada para ingresar sin contraseña.</p>
+              <input id="input-admin-email" type="email" placeholder="lucianopontis2007@gmail.com"
+                class="w-full px-3 py-2 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-xs font-mono text-white" />
+            </div>
+
+            <!-- Visibilidad agotados -->
+            <div class="p-3.5 rounded-xl bg-kubik-card border border-kubik-border flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-xs font-semibold text-white">Mostrar colores sin stock</h3>
+                <p class="text-[11px] text-kubik-muted">Si está apagado, se ocultan automáticamente al cliente.</p>
+              </div>
+              <label class="inline-flex items-center cursor-pointer shrink-0">
+                <input id="input-show-outofstock" type="checkbox" class="sr-only peer" />
+                <div class="w-10 h-5 bg-neutral-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-kubik-green"></div>
+              </label>
+            </div>
+
+            <!-- Cambiar contraseña Admin -->
+            <div class="p-3.5 rounded-xl bg-kubik-card border border-kubik-border space-y-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-kubik-neon">Seguridad · Contraseña Admin</h3>
+              <p class="text-[11px] text-kubik-muted">Dejá este campo vacío para mantener la contraseña actual.</p>
+              <input id="input-new-password" type="password" autocomplete="new-password" placeholder="Nueva contraseña (mín. 6 caracteres)"
+                class="w-full px-3 py-2 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-xs font-mono text-white" />
+            </div>
+
+            <button id="btn-save-settings" type="button"
+              class="w-full py-3 rounded-xl text-xs sm:text-sm font-bold bg-kubik-green hover:bg-kubik-neon text-black transition-all cursor-pointer">
+              Guardar configuración
+            </button>
+
+            <div class="pt-2 border-t border-kubik-border flex flex-wrap items-center justify-between gap-2">
+              <button id="btn-restore-defaults" type="button"
+                class="text-xs font-semibold text-amber-400 hover:text-amber-300 cursor-pointer">
+                Restaurar paleta ultra viva
+              </button>
+              <button id="btn-admin-logout" type="button"
+                class="text-xs font-semibold text-red-400 hover:text-red-300 cursor-pointer">
+                Cerrar sesión Admin
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== DRAWER LATERAL: CARRITO DE COMPRAS ==================== -->
+  <div id="cart-drawer-backdrop" class="fixed inset-0 z-40 hidden bg-black/75 backdrop-blur-sm">
+    <div id="cart-drawer-panel"
+      class="ml-auto h-full w-full max-w-md bg-kubik-surface border-l border-kubik-border shadow-2xl flex flex-col translate-x-full">
+
+      <!-- Header del Carrito -->
+      <div class="px-5 py-4 border-b border-kubik-border flex items-center justify-between">
+        <div>
+          <h2 class="font-display text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-kubik-neon shadow-[0_0_8px_#18FF5A]"></span>
+            Tu Carrito Kubik3D
+          </h2>
+          <p id="cart-drawer-subtitle" class="text-xs text-kubik-muted">0 unidades en tu pedido</p>
+        </div>
+        <button id="btn-close-cart" type="button" aria-label="Cerrar carrito"
+          class="p-2 rounded-xl bg-kubik-card hover:bg-kubik-elevated border border-kubik-border text-kubik-muted hover:text-white transition-all cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <!-- Cuerpo scrolleable del Carrito -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Lista de diseños agregados -->
+        <div id="cart-items-list" class="space-y-3">
+          <!-- Renderizado dinámico -->
+        </div>
+
+        <!-- Formulario de datos del cliente -->
+        <div id="cart-checkout-form-box" class="hidden rounded-2xl bg-kubik-card border border-kubik-border p-4 space-y-3">
+          <h3 class="font-display text-sm font-bold text-kubik-neon uppercase tracking-wider">Datos para el pedido</h3>
+
+          <div>
+            <label for="checkout-name" class="block text-xs text-kubik-muted mb-1">Nombre y Apellido <span class="text-kubik-neon">*</span></label>
+            <input id="checkout-name" type="text" required maxlength="60" placeholder="Ej: Matías González"
+              class="w-full px-3 py-2.5 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-sm text-white placeholder-neutral-600" />
+          </div>
+
+          <div>
+            <label for="checkout-city" class="block text-xs text-kubik-muted mb-1">Ciudad / Zona <span class="text-neutral-500">(opcional)</span></label>
+            <input id="checkout-city" type="text" maxlength="60" placeholder="Ej: Godoy Cruz, Mendoza"
+              class="w-full px-3 py-2.5 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-sm text-white placeholder-neutral-600" />
+          </div>
+
+          <div>
+            <label for="checkout-notes" class="block text-xs text-kubik-muted mb-1">Vehículo o aclaraciones <span class="text-neutral-500">(opcional)</span></label>
+            <textarea id="checkout-notes" rows="2" maxlength="180" placeholder="Ej: Hilux 2022, ganchera cuadrada estándar..."
+              class="w-full px-3 py-2 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-sm text-white placeholder-neutral-600 resize-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer fijo del Carrito -->
+      <div id="cart-footer" class="p-4 border-t border-kubik-border bg-kubik-bg/95 space-y-3">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs text-kubik-muted">
+            <span>Total de unidades</span>
+            <span id="cart-total-units" class="font-mono font-bold text-white">0</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-white">Total estimado</span>
+            <span id="cart-total-price" class="font-display text-base font-bold text-kubik-neon">Precio a confirmar por WhatsApp</span>
+          </div>
+        </div>
+
+        <button id="btn-confirm-whatsapp" type="button"
+          class="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl text-sm font-bold bg-kubik-green hover:bg-kubik-neon text-black shadow-[0_0_24px_rgba(0,230,64,0.32)] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+          <span>Confirmar y Pedir por WhatsApp</span>
+        </button>
+
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-copy-cart-text" type="button"
+            class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-kubik-card hover:bg-kubik-elevated border border-kubik-border text-kubik-muted hover:text-white transition-all cursor-pointer">
+            Copiar texto del pedido
+          </button>
+          <button id="btn-clear-cart" type="button"
+            class="py-2 px-3 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/30 transition-all cursor-pointer">
+            Vaciar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE ACCESO ADMINISTRADOR ==================== -->
+  <div id="admin-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-kubik-surface border border-kubik-border p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-kubik-green/15 border border-kubik-green/40 flex items-center justify-center text-kubik-neon">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-display text-base font-bold text-white">Acceso Administrador</h3>
+            <p class="text-[11px] text-kubik-muted">Panel exclusivo Kubik3D</p>
+          </div>
+        </div>
+        <button id="btn-close-auth-modal" type="button" class="text-kubik-muted hover:text-white p-1 cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <!-- Opción 1: Google Sign-In automático por correo -->
+      <div class="space-y-2">
+        <button id="btn-google-admin-login" type="button"
+          class="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 font-semibold text-sm transition-all cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          <span>Iniciar sesión con Google</span>
+        </button>
+        <p class="text-[11px] text-center text-kubik-muted">
+          Acceso directo automático si ingresás con el correo administrador.
+        </p>
+      </div>
+
+      <!-- Separador -->
+      <div class="flex items-center gap-3">
+        <div class="h-px flex-1 bg-kubik-border"></div>
+        <span class="text-[10px] uppercase tracking-wider text-kubik-muted font-semibold">o con contraseña</span>
+        <div class="h-px flex-1 bg-kubik-border"></div>
+      </div>
+
+      <!-- Opción 2: Contraseña manual -->
+      <form id="admin-password-form" class="space-y-3">
+        <div>
+          <label for="admin-password-input" class="block text-xs text-kubik-muted mb-1.5">Contraseña de Administrador</label>
+          <div class="relative">
+            <input id="admin-password-input" type="password" autocomplete="current-password" placeholder="Ingresá tu contraseña"
+              class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-kubik-bg border border-kubik-border focus:border-kubik-green focus:outline-none text-sm font-mono text-white" />
+            <button id="btn-toggle-pass-vis" type="button" aria-label="Mostrar u ocultar contraseña"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-kubik-muted hover:text-white p-1 cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+          <p id="admin-auth-error" class="hidden text-xs text-red-400 mt-1.5"></p>
+        </div>
+
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl text-sm font-bold bg-kubik-green hover:bg-kubik-neon text-black transition-all cursor-pointer">
+          Ingresar al Panel
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE CONFIRMACIÓN GENÉRICO ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-kubik-surface border border-kubik-border p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="font-display text-base font-bold text-white">Confirmar acción</h3>
+      <p id="confirm-message" class="text-xs text-kubik-muted leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-kubik-card hover:bg-kubik-elevated text-white border border-kubik-border cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btn-confirm-ok" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-500 hover:bg-red-600 text-white cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOASTS ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- ==================== APLICACIÓN PRINCIPAL ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged,
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      onSnapshot,
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* =========================================================================
+       1. CONSTANTES DE NEGOCIO, ACABADOS Y PALETA ULTRA VIVA KUBIK3D
+       ========================================================================= */
+    const DEFAULT_ADMIN_EMAIL = 'lucianopontis2007@gmail.com';
+    const DEFAULT_ADMIN_PASS = '@Map46236412';
+    const DEFAULT_WHATSAPP = '542616595758';
+
+    const PARTS_META = {
+      cuerpoPrincipal: {
+        label: 'Cuerpo Principal',
+        desc: 'Marco perimetral Fox biselado, ojos en relieve y base trasera',
+      },
+      cuerpoMedio: {
+        label: 'Cuerpo del Medio',
+        desc: 'Placa interior con textura 3D en relieve panal/puntitos',
+      },
+      paloSoporte: {
+        label: 'Palo de Soporte',
+        desc: 'Encastre cuadrado 2" trasero con nervaduras y perno pasante',
+      },
+    };
+
+    /**
+     * Parámetros físicos calibrados para colores ULTRA VIVOS en MeshPhysicalMaterial.
+     * Evita tonos lavados o grisáceos manteniendo relieve y reflejos automotrices.
+     */
+    const FINISH_META = {
+      brillante: {
+        label: 'Brillante / PETG',
+        roughness: 0.20,
+        metalness: 0.04,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.11,
+        emissiveBase: 0.12,
+      },
+      satinado: {
+        label: 'Satinado / PLA+',
+        roughness: 0.34,
+        metalness: 0.05,
+        clearcoat: 0.42,
+        clearcoatRoughness: 0.24,
+        emissiveBase: 0.10,
+      },
+      fluo: {
+        label: 'Fluorescente',
+        roughness: 0.22,
+        metalness: 0.02,
+        clearcoat: 0.78,
+        clearcoatRoughness: 0.14,
+        emissiveBase: 0.30,
+      },
+      mate: {
+        label: 'Mate',
+        roughness: 0.64,
+        metalness: 0.02,
+        clearcoat: 0.08,
+        clearcoatRoughness: 0.55,
+        emissiveBase: 0.08,
+      },
+      silk: {
+        label: 'Metálico / Silk',
+        roughness: 0.18,
+        metalness: 0.68,
+        clearcoat: 0.72,
+        clearcoatRoughness: 0.12,
+        emissiveBase: 0.11,
+      },
+      // Compatibilidad con claves heredadas
+      petg: {
+        label: 'Brillante / PETG',
+        roughness: 0.20,
+        metalness: 0.04,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.11,
+        emissiveBase: 0.12,
+      },
+    };
+
+    const ORDER_STATUS_META = {
+      pendiente: { label: 'Pendiente', badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35' },
+      en_impresion: { label: 'En impresión', badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/35' },
+      entregado: { label: 'Entregado', badgeClass: 'bg-kubik-green/15 text-kubik-neon border-kubik-green/40' },
+    };
+
+    function createVividColorList(prefix) {
+      return [
+        { id: `${prefix}_negro`, name: 'Negro Profundo', hex: '#141519', finish: 'brillante', inStock: true },
+        { id: `${prefix}_verde`, name: 'Verde Flúo Kubik', hex: '#00FF2A', finish: 'fluo', inStock: true },
+        { id: `${prefix}_rojo`, name: 'Rojo Racing', hex: '#FF111E', finish: 'brillante', inStock: true },
+        { id: `${prefix}_blanco`, name: 'Blanco Puro', hex: '#FFFFFF', finish: 'brillante', inStock: true },
+        { id: `${prefix}_azul`, name: 'Azul Eléctrico', hex: '#0066FF', finish: 'brillante', inStock: true },
+        { id: `${prefix}_amarillo`, name: 'Amarillo Neón', hex: '#FFE600', finish: 'fluo', inStock: true },
+        { id: `${prefix}_naranja`, name: 'Naranja Flúo', hex: '#FF5500', finish: 'fluo', inStock: true },
+        { id: `${prefix}_cyan`, name: 'Cyan Eléctrico', hex: '#00E5FF', finish: 'brillante', inStock: true },
+        { id: `${prefix}_magenta`, name: 'Magenta Vibrante', hex: '#FF008C', finish: 'fluo', inStock: true },
+        { id: `${prefix}_violeta`, name: 'Violeta Intenso', hex: '#8A1FFF', finish: 'satinado', inStock: true },
+        { id: `${prefix}_titanio`, name: 'Gris Titanio', hex: '#7A828E', finish: 'satinado', inStock: true },
+        { id: `${prefix}_dorado`, name: 'Dorado Silk', hex: '#FFC82C', finish: 'silk', inStock: true },
+      ];
+    }
+
+    function createDefaultCatalog() {
+      return {
+        cuerpoPrincipal: createVividColorList('cp'),
+        cuerpoMedio: createVividColorList('cm'),
+        paloSoporte: createVividColorList('ps'),
+        settings: {
+          adminPassword: DEFAULT_ADMIN_PASS,
+          adminEmail: DEFAULT_ADMIN_EMAIL,
+          whatsappNumber: DEFAULT_WHATSAPP,
+          unitPrice: 0,
+          showOutOfStock: false,
+        },
+      };
+    }
+
+    /* =========================================================================
+       2. ESTADO CENTRALIZADO DE LA APP
+       ========================================================================= */
+    const state = {
+      catalog: createDefaultCatalog(),
+      selectedColors: {
+        cuerpoPrincipal: null,
+        cuerpoMedio: null,
+        paloSoporte: null,
+      },
+      designQty: 1,
+      cart: [],
+      orders: [],
+      activeClientPart: 'cuerpoPrincipal',
+      activeAdminPart: 'cuerpoPrincipal',
+      activeAdminSection: 'colors',
+      activeLighting: 'estudio',
+      isAdminMode: false,
+      isAdminAuthenticated: false,
+      adminVerifiedViaEmail: false,
+      adminUserEmail: '',
+      editingColorId: null,
+      firebaseReady: false,
+      db: null,
+      auth: null,
+      appId: 'kubik3d-fox',
+      currentUser: null,
+      configDocRef: null,
+      ordersColRef: null,
+      cartDocRef: null,
+      ordersUnsub: null,
+      cartUnsub: null,
+      explodeAmount: 0,
+      targetExplodeAmount: 0,
+      autoRotate: false,
+    };
+
+    function pickDefaultCombination() {
+      const findByName = (partKey, keyword) => {
+        const list = state.catalog[partKey] || [];
+        const available = list.filter((c) => c.inStock);
+        const pool = available.length > 0 ? available : list;
+        return pool.find((c) => c.name.toLowerCase().includes(keyword)) || pool[0] || null;
+      };
+      state.selectedColors.cuerpoPrincipal = findByName('cuerpoPrincipal', 'negro');
+      state.selectedColors.cuerpoMedio = findByName('cuerpoMedio', 'verde');
+      state.selectedColors.paloSoporte = findByName('paloSoporte', 'negro');
+    }
+
+    function ensureValidSelection() {
+      ['cuerpoPrincipal', 'cuerpoMedio', 'paloSoporte'].forEach((partKey) => {
+        const list = state.catalog[partKey] || [];
+        const available = list.filter((c) => c.inStock);
+        const current = state.selectedColors[partKey];
+
+        if (current) {
+          const updated = list.find((c) => c.id === current.id);
+          if (updated && (updated.inStock || state.isAdminMode)) {
+            state.selectedColors[partKey] = updated;
+            return;
+          }
+        }
+        const preferredKeyword = partKey === 'cuerpoMedio' ? 'verde' : 'negro';
+        const pool = available.length > 0 ? available : list;
+        state.selectedColors[partKey] =
+          pool.find((c) => c.name.toLowerCase().includes(preferredKeyword)) ||
+          pool[0] || {
+            id: 'fallback',
+            name: 'Negro Profundo',
+            hex: '#141519',
+            finish: 'brillante',
+            inStock: true,
+          };
+      });
+    }
+    pickDefaultCombination();
+    ensureValidSelection();
+
+    /* =========================================================================
+       3. UTILIDADES GENERALES (FORMATO ARS, TOASTS, CLIPBOARD, MODALES)
+       ========================================================================= */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatARS(amount) {
+      const n = Number(amount) || 0;
+      return '$ ' + n.toLocaleString('es-AR', { maximumFractionDigits: 0 });
+    }
+
+    function formatDateAR(ts) {
+      try {
+        return new Date(ts).toLocaleString('es-AR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      } catch {
+        return '';
+      }
+    }
+
+    function getHexLuminance(hex) {
+      try {
+        const clean = String(hex || '#000000').replace('#', '');
+        const r = parseInt(clean.substring(0, 2), 16) / 255;
+        const g = parseInt(clean.substring(2, 4), 16) / 255;
+        const b = parseInt(clean.substring(4, 6), 16) / 255;
+        return 0.299 * r + 0.587 * g + 0.114 * b;
+      } catch {
+        return 0.2;
+      }
+    }
+
+    function normalizeHex(val) {
+      let clean = String(val || '').trim().toUpperCase();
+      if (!clean.startsWith('#')) clean = '#' + clean;
+      return /^#[0-9A-F]{6}$/.test(clean) ? clean : null;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderCol = type === 'error' ? 'border-red-500/60' : type === 'info' ? 'border-white/25' : 'border-kubik-green/60';
+      const dotCol = type === 'error' ? 'bg-red-500' : type === 'info' ? 'bg-white' : 'bg-kubik-neon';
+
+      toast.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-kubik-surface/95 backdrop-blur-md border ${borderCol} shadow-2xl text-xs font-medium text-white`;
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full ${dotCol} shrink-0"></span><span class="leading-snug">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        textarea.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        return ok;
+      } catch (err) {
+        console.error('Error al copiar:', err);
+        return false;
+      }
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+    document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+      const fn = confirmCallback;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    /* =========================================================================
+       4. FIREBASE AUTH + FIRESTORE (CATÁLOGO, CARRITO PRIVADO Y PEDIDOS)
+       ========================================================================= */
+    function updateSyncBadge(status, label) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-text');
+      if (!dot || !text) return;
+      text.textContent = label;
+      dot.className = 'w-1.5 h-1.5 rounded-full ' + (
+        status === 'ok' ? 'bg-kubik-neon' :
+        status === 'saving' ? 'bg-amber-400 animate-pulse' :
+        'bg-neutral-500'
+      );
+    }
+
+    function checkAutoAdminByEmail(user) {
+      const configuredEmail = (state.catalog.settings?.adminEmail || DEFAULT_ADMIN_EMAIL).trim().toLowerCase();
+      const userEmail = (user?.email || '').trim().toLowerCase();
+
+      if (userEmail && userEmail === configuredEmail) {
+        state.isAdminAuthenticated = true;
+        state.adminVerifiedViaEmail = true;
+        state.adminUserEmail = user.email;
+        return true;
+      }
+      state.adminVerifiedViaEmail = false;
+      state.adminUserEmail = user?.email || '';
+      return false;
+    }
+
+    function attachUserCartListener(userId) {
+      if (state.cartUnsub) {
+        state.cartUnsub();
+        state.cartUnsub = null;
+      }
+      if (!state.db || !userId) return;
+
+      // Regla 1: ruta privada estricta /artifacts/{appId}/users/{userId}/{collectionName}
+      state.cartDocRef = doc(state.db, 'artifacts', state.appId, 'users', userId, 'kubik3d_cart', 'current');
+      state.cartUnsub = onSnapshot(
+        state.cartDocRef,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (Array.isArray(data?.items)) {
+              state.cart = data.items;
+              renderCartUI();
+            }
+          }
+        },
+        (err) => {
+          console.error('Error sincronizando carrito privado:', err);
+        }
+      );
+    }
+
+    function attachOrdersListener() {
+      if (state.ordersUnsub) {
+        state.ordersUnsub();
+        state.ordersUnsub = null;
+      }
+      if (!state.db || !state.ordersColRef) return;
+
+      // Regla 2: consulta simple sin orderBy() compuesto; ordenamos en memoria JS
+      state.ordersUnsub = onSnapshot(
+        state.ordersColRef,
+        (snap) => {
+          const list = [];
+          snap.forEach((d) => {
+            list.push({ id: d.id, ...d.data() });
+          });
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          state.orders = list;
+          renderOrdersBadge();
+          if (state.isAdminMode && state.activeAdminSection === 'orders') {
+            renderAdminOrdersList();
+          }
+        },
+        (err) => {
+          console.error('Error escuchando pedidos:', err);
+        }
+      );
+    }
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          updateSyncBadge('local', 'Modo local');
+          return;
+        }
+
+        const firebaseConfig = typeof __firebase_config === 'string'
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+        state.appId = typeof __app_id !== 'undefined' ? __app_id : 'kubik3d-fox';
+
+        const app = initializeApp(firebaseConfig);
+        state.auth = getAuth(app);
+        state.db = getFirestore(app);
+
+        // Regla 3: Autenticar ANTES de cualquier consulta Firestore
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(state.auth, __initial_auth_token);
+          state.currentUser = cred.user;
+        } else if (!state.auth.currentUser) {
+          const cred = await signInAnonymously(state.auth);
+          state.currentUser = cred.user;
+        } else {
+          state.currentUser = state.auth.currentUser;
+        }
+
+        if (!state.currentUser) return;
+
+        // Listener de cambios de sesión (ej. al iniciar con Google)
+        onAuthStateChanged(state.auth, (user) => {
+          if (user) {
+            state.currentUser = user;
+            const autoAdmin = checkAutoAdminByEmail(user);
+            attachUserCartListener(user.uid);
+            if (autoAdmin) {
+              renderUI();
+            } else {
+              renderHeaderAdminStatus();
+            }
+          }
+        });
+
+        checkAutoAdminByEmail(state.currentUser);
+
+        // Regla 1: rutas públicas estrictas
+        state.configDocRef = doc(state.db, 'artifacts', state.appId, 'public', 'data', 'kubik3d_config', 'fox_hitch_cover_v2');
+        state.ordersColRef = collection(state.db, 'artifacts', state.appId, 'public', 'data', 'kubik3d_orders');
+        state.firebaseReady = true;
+
+        onSnapshot(
+          state.configDocRef,
+          async (snapshot) => {
+            if (snapshot.exists()) {
+              const data = snapshot.data();
+              if (data && data.cuerpoPrincipal && data.cuerpoMedio && data.paloSoporte) {
+                state.catalog = {
+                  cuerpoPrincipal: Array.isArray(data.cuerpoPrincipal) ? data.cuerpoPrincipal : [],
+                  cuerpoMedio: Array.isArray(data.cuerpoMedio) ? data.cuerpoMedio : [],
+                  paloSoporte: Array.isArray(data.paloSoporte) ? data.paloSoporte : [],
+                  settings: {
+                    adminPassword: data.settings?.adminPassword || DEFAULT_ADMIN_PASS,
+                    adminEmail: data.settings?.adminEmail || DEFAULT_ADMIN_EMAIL,
+                    whatsappNumber: data.settings?.whatsappNumber || DEFAULT_WHATSAPP,
+                    unitPrice: Number(data.settings?.unitPrice) || 0,
+                    showOutOfStock: Boolean(data.settings?.showOutOfStock),
+                  },
+                };
+                checkAutoAdminByEmail(state.currentUser);
+                ensureValidSelection();
+                applyAllColorsTo3D();
+                renderUI();
+                updateSyncBadge('ok', 'En vivo');
+              }
+            } else {
+              // Sembrar catálogo ultra vivo por primera vez
+              await saveCatalogToFirestore(true);
+            }
+          },
+          (error) => {
+            console.error('Error en snapshot de catálogo:', error);
+            updateSyncBadge('local', 'Sin conexión');
+          }
+        );
+
+        attachUserCartListener(state.currentUser.uid);
+        attachOrdersListener();
+      } catch (err) {
+        console.error('Error inicializando Firebase:', err);
+        updateSyncBadge('local', 'Modo local');
+      }
+    }
+
+    async function saveCatalogToFirestore(isSeed = false) {
+      if (!state.firebaseReady || !state.currentUser || !state.configDocRef) return;
+      try {
+        updateSyncBadge('saving', 'Guardando...');
+        await setDoc(state.configDocRef, {
+          cuerpoPrincipal: state.catalog.cuerpoPrincipal,
+          cuerpoMedio: state.catalog.cuerpoMedio,
+          paloSoporte: state.catalog.paloSoporte,
+          settings: state.catalog.settings,
+          updatedAt: Date.now(),
+        });
+        updateSyncBadge('ok', 'En vivo');
+      } catch (err) {
+        console.error('Error guardando catálogo:', err);
+        updateSyncBadge('local', 'Error al guardar');
+        if (!isSeed) showToast('No se pudo sincronizar con la nube', 'error');
+      }
+    }
+
+    async function saveCartToFirestore() {
+      if (!state.firebaseReady || !state.currentUser || !state.cartDocRef) return;
+      try {
+        await setDoc(state.cartDocRef, {
+          items: state.cart,
+          updatedAt: Date.now(),
+        });
+      } catch (err) {
+        console.error('Error guardando carrito en Firestore:', err);
+      }
+    }
+
+    async function saveOrderToFirestore(orderPayload) {
+      if (!state.firebaseReady || !state.currentUser || !state.ordersColRef) {
+        // Fallback en memoria si está desconectado
+        state.orders.unshift({ id: `local_${Date.now()}`, ...orderPayload });
+        renderOrdersBadge();
+        return;
+      }
+      try {
+        await addDoc(state.ordersColRef, orderPayload);
+      } catch (err) {
+        console.error('Error guardando pedido en Firestore:', err);
+      }
+    }
+
+    /* =========================================================================
+       5. MOTOR 3D THREE.JS · COLORES ULTRA VIVOS + MODELO PROCEDURAL FOX
+       ========================================================================= */
+    const THREE = window.THREE;
+    let scene, camera, renderer, controls, raycaster;
+    let modelRoot, groupCuerpoPrincipal, groupCuerpoMedio, groupPaloSoporte;
+    let materials = {};
+    let lights = {};
+    let partMeshesMap = new Map();
+    let flashTimers = { cuerpoPrincipal: 0, cuerpoMedio: 0, paloSoporte: 0 };
+
+    const cameraAnim = {
+      active: false,
+      targetPos: new THREE.Vector3(),
+      targetLook: new THREE.Vector3(),
+    };
+
+    /**
+     * Convierte un color HEX sRGB al espacio lineal para que con
+     * outputEncoding = sRGBEncoding + NoToneMapping los colores salgan
+     * 100% saturados, intensos y sin lavado grisáceo.
+     */
+    function hexToVividLinearColor(hex) {
+      const col = new THREE.Color(hex || '#141519');
+      col.convertSRGBToLinear();
+      return col;
+    }
+
+    /**
+     * Textura sutil de líneas de capa FDM (solo bump, sin oscurecer color).
+     */
+    function createLayerLinesTexture() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, size, size);
+
+      for (let y = 0; y < size; y++) {
+        const wave = Math.sin((y / 3.0) * Math.PI * 2) * 20;
+        const micro = (Math.random() - 0.5) * 8;
+        const v = Math.max(0, Math.min(255, Math.round(128 + wave + micro)));
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(0, y, size, 1);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1.5, 1.5);
+      return tex;
+    }
+
+    /**
+     * Normal Map procedural limpio de grilla/cápsulas elevadas para el Cuerpo del Medio.
+     * NO oscurece el mapa de color difuso para que el filamento luzca ultra vivo.
+     */
+    function createHoneycombNormalMap() {
+      const size = 512;
+      const cols = 28;
+      const rows = 44;
+      const cellW = size / cols;
+      const cellH = size / rows;
+
+      const heightData = new Float32Array(size * size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          let bestH = 0;
+          const baseRow = Math.floor(y / cellH);
+          for (let dr = -1; dr <= 1; dr++) {
+            const r = baseRow + dr;
+            const rowMod = ((r % rows) + rows) % rows;
+            const offsetX = (rowMod % 2 === 1) ? cellW * 0.5 : 0;
+            const cy = (r + 0.5) * cellH;
+
+            const baseCol = Math.floor((x - offsetX) / cellW);
+            for (let dc = -1; dc <= 1; dc++) {
+              const c = baseCol + dc;
+              const cx = (c + 0.5) * cellW + offsetX;
+
+              const dx = (x - cx) / (cellW * 0.44);
+              const dy = (y - cy) / (cellH * 0.46);
+              const d2 = dx * dx + dy * dy;
+
+              if (d2 < 1.0) {
+                const dome = Math.pow(1.0 - d2, 0.55);
+                if (dome > bestH) bestH = dome;
+              }
+            }
+          }
+          heightData[y * size + x] = bestH;
+        }
+      }
+
+      const normCanvas = document.createElement('canvas');
+      normCanvas.width = size;
+      normCanvas.height = size;
+      const nCtx = normCanvas.getContext('2d');
+      const nImg = nCtx.createImageData(size, size);
+      const strength = 4.6;
+
+      for (let y = 0; y < size; y++) {
+        const ym = (y - 1 + size) % size;
+        const yp = (y + 1) % size;
+        for (let x = 0; x < size; x++) {
+          const xm = (x - 1 + size) % size;
+          const xp = (x + 1) % size;
+
+          const hL = heightData[y * size + xm];
+          const hR = heightData[y * size + xp];
+          const hU = heightData[ym * size + x];
+          const hD = heightData[yp * size + x];
+
+          const dx = (hL - hR) * strength;
+          const dy = (hU - hD) * strength;
+          const dz = 1.0;
+          const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+          const p = (y * size + x) * 4;
+          nImg.data[p] = Math.round(((dx / len) * 0.5 + 0.5) * 255);
+          nImg.data[p + 1] = Math.round(((dy / len) * 0.5 + 0.5) * 255);
+          nImg.data[p + 2] = Math.round(((dz / len) * 0.5 + 0.5) * 255);
+          nImg.data[p + 3] = 255;
+        }
+      }
+      nCtx.putImageData(nImg, 0, 0);
+
+      const normalMap = new THREE.CanvasTexture(normCanvas);
+      normalMap.wrapS = THREE.RepeatWrapping;
+      normalMap.wrapT = THREE.RepeatWrapping;
+      normalMap.repeat.set(0.42, 0.42);
+      normalMap.anisotropy = 8;
+      return normalMap;
+    }
+
+    /**
+     * Mapa de entorno de estudio blanco puro para reflejos limpios y nítidos.
+     */
+    function createStudioEnvMap(rendererInstance) {
+      const pmrem = new THREE.PMREMGenerator(rendererInstance);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x20242c);
+
+      const boxGeo = new THREE.PlaneGeometry(14, 7);
+      const lightPanels = [
+        { pos: [0, 9, 6], rot: [Math.PI / 2.5, 0, 0], col: 0xffffff, scale: [1.6, 1.3, 1] },
+        { pos: [-10, 4, 5], rot: [0, Math.PI / 2.3, 0], col: 0xffffff, scale: [1.2, 1.1, 1] },
+        { pos: [10, 4, 4], rot: [0, -Math.PI / 2.3, 0], col: 0xffffff, scale: [1.2, 1.0, 1] },
+        { pos: [0, 5, -11], rot: [0, 0, 0], col: 0xe6ffee, scale: [1.5, 0.85, 1] },
+        { pos: [0, -8, 3], rot: [-Math.PI / 2, 0, 0], col: 0x3b4250, scale: [2.0, 2.0, 1] },
+      ];
+
+      lightPanels.forEach((p) => {
+        const mat = new THREE.MeshBasicMaterial({ color: p.col, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(boxGeo, mat);
+        mesh.position.set(...p.pos);
+        mesh.rotation.set(...p.rot);
+        mesh.scale.set(...p.scale);
+        envScene.add(mesh);
+      });
+
+      const rt = pmrem.fromScene(envScene, 0.035);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    /* ----- Geometrías Procedurales del Cubre Ganchera Fox ----- */
+    function createFoxOuterShape() {
+      const s = new THREE.Shape();
+      s.moveTo(0.05, 1.12);
+      s.bezierCurveTo(-0.75, 1.14, -1.48, 1.38, -2.02, 1.68);
+      s.quadraticCurveTo(-2.22, 1.78, -2.30, 1.54);
+      s.bezierCurveTo(-2.42, 1.12, -2.32, 0.65, -2.14, 0.34);
+      s.bezierCurveTo(-2.68, 0.14, -3.14, -0.32, -3.22, -0.84);
+      s.quadraticCurveTo(-3.24, -1.04, -3.05, -0.96);
+      s.quadraticCurveTo(-2.88, -0.86, -2.80, -0.92);
+      s.quadraticCurveTo(-2.78, -1.26, -2.58, -1.32);
+      s.quadraticCurveTo(-2.38, -1.32, -2.26, -1.10);
+      s.quadraticCurveTo(-2.12, -1.48, -1.88, -1.52);
+      s.quadraticCurveTo(-1.66, -1.52, -1.52, -1.24);
+      s.bezierCurveTo(-1.30, -1.56, -1.02, -1.86, -0.78, -2.14);
+      s.quadraticCurveTo(-0.62, -2.26, -0.45, -2.06);
+      s.bezierCurveTo(-0.18, -1.72, 0.16, -1.38, 0.44, -1.16);
+      s.quadraticCurveTo(0.56, -1.52, 0.78, -1.54);
+      s.quadraticCurveTo(0.98, -1.52, 1.10, -1.22);
+      s.quadraticCurveTo(1.26, -1.54, 1.50, -1.52);
+      s.quadraticCurveTo(1.70, -1.46, 1.80, -1.14);
+      s.quadraticCurveTo(1.98, -1.42, 2.22, -1.34);
+      s.quadraticCurveTo(2.40, -1.24, 2.46, -0.92);
+      s.bezierCurveTo(2.86, -0.84, 3.16, -0.34, 2.94, 0.18);
+      s.quadraticCurveTo(2.74, 0.42, 2.48, 0.54);
+      s.bezierCurveTo(2.86, 0.96, 3.10, 1.44, 3.04, 1.78);
+      s.quadraticCurveTo(3.00, 1.98, 2.74, 1.92);
+      s.bezierCurveTo(1.95, 1.76, 0.92, 1.14, 0.05, 1.12);
+      return s;
+    }
+
+    function createFoxInnerPath(insetExtra = 0) {
+      const f = 1.0 - insetExtra;
+      const p = new THREE.Path();
+      const pt = (x, y) => [x * f, y * f];
+
+      p.moveTo(...pt(0.05, 0.84));
+      p.bezierCurveTo(...pt(-0.70, 0.86), ...pt(-1.35, 1.08), ...pt(-1.88, 1.38));
+      p.quadraticCurveTo(...pt(-2.02, 1.44), ...pt(-2.05, 1.24));
+      p.bezierCurveTo(...pt(-2.12, 0.90), ...pt(-2.02, 0.56), ...pt(-1.82, 0.28));
+      p.bezierCurveTo(...pt(-2.38, 0.06), ...pt(-2.82, -0.32), ...pt(-2.90, -0.68));
+      p.quadraticCurveTo(...pt(-2.72, -0.68), ...pt(-2.60, -0.78));
+      p.quadraticCurveTo(...pt(-2.54, -1.00), ...pt(-2.40, -1.00));
+      p.quadraticCurveTo(...pt(-2.26, -0.96), ...pt(-2.14, -0.84));
+      p.quadraticCurveTo(...pt(-1.98, -1.18), ...pt(-1.80, -1.18));
+      p.quadraticCurveTo(...pt(-1.60, -1.16), ...pt(-1.46, -0.92));
+      p.bezierCurveTo(...pt(-1.18, -1.24), ...pt(-0.88, -1.56), ...pt(-0.68, -1.80));
+      p.quadraticCurveTo(...pt(-0.58, -1.88), ...pt(-0.46, -1.72));
+      p.bezierCurveTo(...pt(-0.20, -1.36), ...pt(0.14, -1.04), ...pt(0.48, -0.88));
+      p.quadraticCurveTo(...pt(0.62, -1.18), ...pt(0.80, -1.18));
+      p.quadraticCurveTo(...pt(0.96, -1.14), ...pt(1.10, -0.90));
+      p.quadraticCurveTo(...pt(1.28, -1.18), ...pt(1.46, -1.16));
+      p.quadraticCurveTo(...pt(1.62, -1.12), ...pt(1.74, -0.84));
+      p.quadraticCurveTo(...pt(1.92, -1.06), ...pt(2.10, -0.98));
+      p.quadraticCurveTo(...pt(2.24, -0.90), ...pt(2.28, -0.68));
+      p.bezierCurveTo(...pt(2.60, -0.58), ...pt(2.82, -0.20), ...pt(2.62, 0.16));
+      p.quadraticCurveTo(...pt(2.44, 0.36), ...pt(2.14, 0.46));
+      p.bezierCurveTo(...pt(2.48, 0.84), ...pt(2.74, 1.24), ...pt(2.70, 1.54));
+      p.quadraticCurveTo(...pt(2.66, 1.66), ...pt(2.48, 1.60));
+      p.bezierCurveTo(...pt(1.76, 1.44), ...pt(0.86, 0.86), ...pt(0.05, 0.84));
+      return p;
+    }
+
+    function createFoxEyeShapes() {
+      const leftEye = new THREE.Shape();
+      leftEye.moveTo(-2.14, 0.08);
+      leftEye.bezierCurveTo(-1.82, -0.02, -1.25, -0.10, -0.88, -0.16);
+      leftEye.quadraticCurveTo(-0.62, -0.22, -0.64, -0.50);
+      leftEye.lineTo(-0.74, -0.96);
+      leftEye.quadraticCurveTo(-0.78, -1.06, -0.94, -1.04);
+      leftEye.quadraticCurveTo(-1.04, -1.00, -1.02, -0.86);
+      leftEye.lineTo(-0.98, -0.54);
+      leftEye.quadraticCurveTo(-1.02, -0.38, -1.24, -0.34);
+      leftEye.quadraticCurveTo(-1.42, -0.44, -1.62, -0.36);
+      leftEye.quadraticCurveTo(-1.92, -0.32, -2.18, -0.16);
+      leftEye.quadraticCurveTo(-2.30, -0.06, -2.14, 0.08);
+
+      const rightEye = new THREE.Shape();
+      rightEye.moveTo(0.02, -0.96);
+      rightEye.lineTo(0.16, -0.44);
+      rightEye.quadraticCurveTo(0.24, -0.12, 0.64, -0.04);
+      rightEye.bezierCurveTo(1.12, 0.06, 1.66, 0.14, 2.02, 0.16);
+      rightEye.quadraticCurveTo(2.18, 0.16, 2.12, 0.00);
+      rightEye.quadraticCurveTo(1.94, -0.16, 1.64, -0.20);
+      rightEye.quadraticCurveTo(1.38, -0.28, 1.18, -0.18);
+      rightEye.quadraticCurveTo(0.92, -0.32, 0.68, -0.28);
+      rightEye.quadraticCurveTo(0.48, -0.34, 0.42, -0.56);
+      rightEye.lineTo(0.28, -0.98);
+      rightEye.quadraticCurveTo(0.18, -1.08, 0.06, -1.04);
+      rightEye.quadraticCurveTo(-0.02, -1.02, 0.02, -0.96);
+
+      return { leftEye, rightEye };
+    }
+
+    function buildCuerpoPrincipal(material) {
+      const group = new THREE.Group();
+      group.name = 'cuerpoPrincipal';
+
+      const outerShape = createFoxOuterShape();
+      const innerPath = createFoxInnerPath(0.0);
+      const { leftEye, rightEye } = createFoxEyeShapes();
+
+      // 1. Placa trasera sólida
+      const backGeo = new THREE.ExtrudeGeometry(outerShape, {
+        depth: 0.22,
+        bevelEnabled: true,
+        bevelThickness: 0.035,
+        bevelSize: 0.03,
+        bevelSegments: 3,
+        curveSegments: 24,
+      });
+      backGeo.translate(0, 0, -0.22);
+      const backMesh = new THREE.Mesh(backGeo, material);
+      backMesh.castShadow = true;
+      backMesh.receiveShadow = true;
+      group.add(backMesh);
+
+      // 2. Marco perimetral grueso biselado
+      const rimShape = createFoxOuterShape();
+      rimShape.holes.push(innerPath);
+      const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
+        depth: 0.34,
+        bevelEnabled: true,
+        bevelThickness: 0.042,
+        bevelSize: 0.036,
+        bevelSegments: 3,
+        curveSegments: 24,
+      });
+      rimGeo.translate(0, 0, -0.02);
+      const rimMesh = new THREE.Mesh(rimGeo, material);
+      rimMesh.castShadow = true;
+      rimMesh.receiveShadow = true;
+      group.add(rimMesh);
+
+      // 3. Cejas/ojos curvos en relieve frontal
+      const eyeExtrudeOpts = {
+        depth: 0.37,
+        bevelEnabled: true,
+        bevelThickness: 0.038,
+        bevelSize: 0.026,
+        bevelSegments: 3,
+        curveSegments: 20,
+      };
+      const leftEyeMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(leftEye, eyeExtrudeOpts), material);
+      leftEyeMesh.position.z = -0.01;
+      leftEyeMesh.castShadow = true;
+      leftEyeMesh.receiveShadow = true;
+
+      const rightEyeMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(rightEye, eyeExtrudeOpts), material);
+      rightEyeMesh.position.z = -0.01;
+      rightEyeMesh.castShadow = true;
+      rightEyeMesh.receiveShadow = true;
+
+      group.add(leftEyeMesh, rightEyeMesh);
+      group.traverse((child) => { if (child.isMesh) partMeshesMap.set(child, 'cuerpoPrincipal'); });
+      return group;
+    }
+
+    function buildCuerpoMedio(material) {
+      const group = new THREE.Group();
+      group.name = 'cuerpoMedio';
+
+      const innerPath = createFoxInnerPath(0.008);
+      const midShape = new THREE.Shape(innerPath.getPoints(120));
+      const { leftEye, rightEye } = createFoxEyeShapes();
+      midShape.holes.push(new THREE.Path(leftEye.getPoints(48)));
+      midShape.holes.push(new THREE.Path(rightEye.getPoints(48)));
+
+      const midGeo = new THREE.ExtrudeGeometry(midShape, {
+        depth: 0.21,
+        bevelEnabled: true,
+        bevelThickness: 0.018,
+        bevelSize: 0.012,
+        bevelSegments: 2,
+        curveSegments: 24,
+      });
+      midGeo.translate(0, 0, 0.015);
+
+      const midMesh = new THREE.Mesh(midGeo, material);
+      midMesh.castShadow = true;
+      midMesh.receiveShadow = true;
+      group.add(midMesh);
+
+      group.traverse((child) => { if (child.isMesh) partMeshesMap.set(child, 'cuerpoMedio'); });
+      return group;
+    }
+
+    function buildPaloSoporte(material) {
+      const group = new THREE.Group();
+      group.name = 'paloSoporte';
+
+      const tubeSize = 1.84;
+      const wall = 0.20;
+      const tubeLen = 3.05;
+      const startZ = -0.25;
+      const holeRadius = 0.34;
+      const holeDistFromBack = 0.92;
+
+      // 1. Collar base cuadrado
+      const collarOuter = 2.18;
+      const collarInner = tubeSize - wall * 2;
+      const collarShape = new THREE.Shape();
+      const ch = collarOuter / 2;
+      const cr = 0.10;
+      collarShape.moveTo(-ch + cr, -ch);
+      collarShape.lineTo(ch - cr, -ch);
+      collarShape.quadraticCurveTo(ch, -ch, ch, -ch + cr);
+      collarShape.lineTo(ch, ch - cr);
+      collarShape.quadraticCurveTo(ch, ch, ch - cr, ch);
+      collarShape.lineTo(-ch + cr, ch);
+      collarShape.quadraticCurveTo(-ch, ch, -ch, ch - cr);
+      collarShape.lineTo(-ch, -ch + cr);
+      collarShape.quadraticCurveTo(-ch, -ch, -ch + cr, -ch);
+
+      const collarHole = new THREE.Path();
+      const ih = collarInner / 2;
+      collarHole.moveTo(-ih, -ih);
+      collarHole.lineTo(ih, -ih);
+      collarHole.lineTo(ih, ih);
+      collarHole.lineTo(-ih, ih);
+      collarHole.closePath();
+      collarShape.holes.push(collarHole);
+
+      const collarGeo = new THREE.ExtrudeGeometry(collarShape, {
+        depth: 0.20,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.025,
+        bevelSegments: 2,
+      });
+      collarGeo.translate(0, 0, startZ - 0.18);
+      const collarMesh = new THREE.Mesh(collarGeo, material);
+      collarMesh.castShadow = true;
+      collarMesh.receiveShadow = true;
+      group.add(collarMesh);
+
+      // 2. Paredes laterales con orificio circular pasante real
+      const sideWallShape = new THREE.Shape();
+      sideWallShape.moveTo(0, -tubeSize / 2);
+      sideWallShape.lineTo(tubeLen, -tubeSize / 2);
+      sideWallShape.lineTo(tubeLen, tubeSize / 2);
+      sideWallShape.lineTo(0, tubeSize / 2);
+      sideWallShape.closePath();
+
+      const pinHole = new THREE.Path();
+      pinHole.absarc(tubeLen - holeDistFromBack, 0, holeRadius, 0, Math.PI * 2, true);
+      sideWallShape.holes.push(pinHole);
+
+      const sideWallGeo = new THREE.ExtrudeGeometry(sideWallShape, {
+        depth: wall,
+        bevelEnabled: true,
+        bevelThickness: 0.018,
+        bevelSize: 0.015,
+        bevelSegments: 2,
+        curveSegments: 32,
+      });
+      sideWallGeo.rotateY(Math.PI / 2);
+
+      const leftWall = new THREE.Mesh(sideWallGeo, material);
+      leftWall.position.set(-tubeSize / 2, 0, startZ);
+      leftWall.castShadow = true;
+      leftWall.receiveShadow = true;
+      group.add(leftWall);
+
+      const rightWall = new THREE.Mesh(sideWallGeo, material);
+      rightWall.position.set(tubeSize / 2 - wall, 0, startZ);
+      rightWall.castShadow = true;
+      rightWall.receiveShadow = true;
+      group.add(rightWall);
+
+      // 3. Paredes superior e inferior
+      const horizWidth = tubeSize - wall * 1.85;
+      const horizGeo = new THREE.BoxGeometry(horizWidth, wall, tubeLen);
+
+      const topWall = new THREE.Mesh(horizGeo, material);
+      topWall.position.set(0, tubeSize / 2 - wall / 2, startZ - tubeLen / 2);
+      topWall.castShadow = true;
+      topWall.receiveShadow = true;
+      group.add(topWall);
+
+      const bottomWall = new THREE.Mesh(horizGeo, material);
+      bottomWall.position.set(0, -(tubeSize / 2 - wall / 2), startZ - tubeLen / 2);
+      bottomWall.castShadow = true;
+      bottomWall.receiveShadow = true;
+      group.add(bottomWall);
+
+      // 4. Dos nervaduras longitudinales arriba y abajo
+      const ribLen = tubeLen - 0.32;
+      const ribGeo = new THREE.BoxGeometry(0.11, 0.075, ribLen);
+      const ribZ = startZ - 0.24 - ribLen / 2;
+
+      [-0.46, 0.46].forEach((rx) => {
+        const topRib = new THREE.Mesh(ribGeo, material);
+        topRib.position.set(rx, tubeSize / 2 + 0.025, ribZ);
+        topRib.castShadow = true;
+        topRib.receiveShadow = true;
+        group.add(topRib);
+
+        const bottomRib = new THREE.Mesh(ribGeo, material);
+        bottomRib.position.set(rx, -(tubeSize / 2 + 0.025), ribZ);
+        bottomRib.castShadow = true;
+        bottomRib.receiveShadow = true;
+        group.add(bottomRib);
+      });
+
+      group.position.set(0.0, -0.05, 0);
+      group.traverse((child) => { if (child.isMesh) partMeshesMap.set(child, 'paloSoporte'); });
+      return group;
+    }
+
+    /**
+     * Aplica color ultra vivo y acabado físico a una parte del modelo 3D.
+     * Usa conversión sRGB->Linear + sutil emisivo del mismo tono (salvo en negros profundos)
+     * para evitar que los colores se vean apagados en zonas de sombra.
+     */
+    function applyColorToMaterial(partKey, colorObj) {
+      const mat = materials[partKey];
+      if (!mat || !colorObj) return;
+
+      const finish = FINISH_META[colorObj.finish] || FINISH_META.brillante;
+      const hex = colorObj.hex || '#141519';
+      const lum = getHexLuminance(hex);
+      const linearCol = hexToVividLinearColor(hex);
+
+      mat.color.copy(linearCol);
+      mat.roughness = finish.roughness;
+      mat.metalness = finish.metalness;
+      mat.clearcoat = finish.clearcoat;
+      mat.clearcoatRoughness = finish.clearcoatRoughness;
+
+      // Emisivo sutil del mismo color para máxima viveza cromática sin destruir negros
+      if (lum < 0.11 && colorObj.finish !== 'fluo') {
+        mat.emissive.setHex(0x000000);
+        mat.emissiveIntensity = 0.0;
+      } else {
+        mat.emissive.copy(linearCol);
+        mat.emissiveIntensity = finish.emissiveBase;
+      }
+
+      mat.needsUpdate = true;
+    }
+
+    function applyAllColorsTo3D() {
+      applyColorToMaterial('cuerpoPrincipal', state.selectedColors.cuerpoPrincipal);
+      applyColorToMaterial('cuerpoMedio', state.selectedColors.cuerpoMedio);
+      applyColorToMaterial('paloSoporte', state.selectedColors.paloSoporte);
+    }
+
+    function triggerPartFlash(partKey) {
+      flashTimers[partKey] = 1.0;
+    }
+
+    /**
+     * Presets de iluminación de alta claridad:
+     * - "estudio": Estudio Vivo (por defecto)
+     * - "dia": Luz Día intensa y neutra
+     * - "showroom": Contraste automotriz con rim light verde Kubik
+     */
+    function applyLightingPreset(presetKey) {
+      state.activeLighting = presetKey;
+      const wrapper = document.getElementById('viewport-wrapper');
+      if (wrapper) {
+        wrapper.classList.remove('env-estudio', 'env-dia', 'env-showroom');
+        wrapper.classList.add(`env-${presetKey}`);
+      }
+
+      if (lights.ambient) {
+        if (presetKey === 'estudio') {
+          lights.ambient.intensity = 0.72;
+          lights.hemi.intensity = 0.85;
+          lights.hemi.color.setHex(0xffffff);
+          lights.hemi.groundColor.setHex(0x2d3340);
+          lights.key.intensity = 1.42;
+          lights.key.color.setHex(0xffffff);
+          lights.fill.intensity = 0.82;
+          lights.fill.color.setHex(0xf2f7ff);
+          lights.rim1.intensity = 0.95;
+          lights.rim1.color.setHex(0xffffff);
+          lights.rim2.intensity = 0.55;
+          lights.rim2.color.setHex(0xd4ffe0);
+          renderer.toneMappingExposure = 1.12;
+        } else if (presetKey === 'dia') {
+          lights.ambient.intensity = 0.95;
+          lights.hemi.intensity = 1.15;
+          lights.hemi.color.setHex(0xffffff);
+          lights.hemi.groundColor.setHex(0x505a6b);
+          lights.key.intensity = 1.65;
+          lights.key.color.setHex(0xfffdf7);
+          lights.fill.intensity = 0.98;
+          lights.fill.color.setHex(0xe8f2ff);
+          lights.rim1.intensity = 0.80;
+          lights.rim1.color.setHex(0xffffff);
+          lights.rim2.intensity = 0.45;
+          lights.rim2.color.setHex(0xffffff);
+          renderer.toneMappingExposure = 1.18;
+        } else if (presetKey === 'showroom') {
+          lights.ambient.intensity = 0.58;
+          lights.hemi.intensity = 0.68;
+          lights.hemi.color.setHex(0xf4fff7);
+          lights.hemi.groundColor.setHex(0x161d19);
+          lights.key.intensity = 1.50;
+          lights.key.color.setHex(0xffffff);
+          lights.fill.intensity = 0.65;
+          lights.fill.color.setHex(0xdcebff);
+          lights.rim1.intensity = 1.25;
+          lights.rim1.color.setHex(0x7aff9c);
+          lights.rim2.intensity = 0.85;
+          lights.rim2.color.setHex(0xffffff);
+          renderer.toneMappingExposure = 1.14;
+        }
+      }
+
+      document.querySelectorAll('.light-btn').forEach((btn) => {
+        const active = btn.dataset.light === presetKey;
+        btn.className = active
+          ? 'light-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-kubik-green text-black transition-all cursor-pointer'
+          : 'light-btn px-2 py-1 rounded-lg text-[11px] font-medium text-kubik-muted hover:text-white transition-all cursor-pointer';
+      });
+    }
+
+    function init3D() {
+      const container = document.getElementById('viewport-wrapper');
+      const canvas = document.getElementById('three-canvas');
+
+      scene = new THREE.Scene();
+
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 540;
+
+      camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
+      camera.position.set(4.5, 2.35, 8.1);
+
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      // CRÍTICO: Color Space sRGB + NoToneMapping para colores ultra vivos sin desaturar
+      if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+      } else {
+        renderer.outputEncoding = THREE.sRGBEncoding;
+      }
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.toneMappingExposure = 1.12;
+
+      scene.environment = createStudioEnvMap(renderer);
+
+      // OrbitControls suaves 360°
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.065;
+      controls.rotateSpeed = 0.82;
+      controls.zoomSpeed = 0.9;
+      controls.minDistance = 4.6;
+      controls.maxDistance = 17.5;
+      controls.target.set(0, -0.1, -0.55);
+      controls.update();
+
+      // Sistema de iluminación de estudio de alto contraste y claridad
+      lights.ambient = new THREE.AmbientLight(0xffffff, 0.72);
+      scene.add(lights.ambient);
+
+      lights.hemi = new THREE.HemisphereLight(0xffffff, 0x2d3340, 0.85);
+      scene.add(lights.hemi);
+
+      lights.key = new THREE.DirectionalLight(0xffffff, 1.42);
+      lights.key.position.set(5.5, 8.5, 9.5);
+      lights.key.castShadow = true;
+      lights.key.shadow.mapSize.width = 1024;
+      lights.key.shadow.mapSize.height = 1024;
+      lights.key.shadow.camera.near = 1;
+      lights.key.shadow.camera.far = 28;
+      lights.key.shadow.camera.left = -6;
+      lights.key.shadow.camera.right = 6;
+      lights.key.shadow.camera.top = 6;
+      lights.key.shadow.camera.bottom = -6;
+      lights.key.shadow.bias = -0.0005;
+      scene.add(lights.key);
+
+      lights.fill = new THREE.DirectionalLight(0xf2f7ff, 0.82);
+      lights.fill.position.set(-8.5, 4.0, 6.5);
+      scene.add(lights.fill);
+
+      lights.rim1 = new THREE.DirectionalLight(0xffffff, 0.95);
+      lights.rim1.position.set(-3.0, 6.5, -10.0);
+      scene.add(lights.rim1);
+
+      lights.rim2 = new THREE.DirectionalLight(0xd4ffe0, 0.55);
+      lights.rim2.position.set(7.0, -2.5, -7.5);
+      scene.add(lights.rim2);
+
+      // Sombra de piso suave + grilla polar discreta
+      const shadowPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 24),
+        new THREE.ShadowMaterial({ opacity: 0.34 })
+      );
+      shadowPlane.rotation.x = -Math.PI / 2;
+      shadowPlane.position.y = -2.65;
+      shadowPlane.receiveShadow = true;
+      scene.add(shadowPlane);
+
+      const gridHelper = new THREE.PolarGridHelper(4.8, 12, 4, 48, 0x1e4a2b, 0x1e2430);
+      gridHelper.position.y = -2.64;
+      gridHelper.position.z = -0.6;
+      scene.add(gridHelper);
+
+      // Texturas limpias sin oscurecer el color difuso
+      const layerTex = createLayerLinesTexture();
+      const honeycombNormal = createHoneycombNormalMap();
+
+      // Materiales MeshPhysicalMaterial con clearcoat automotriz
+      materials.cuerpoPrincipal = new THREE.MeshPhysicalMaterial({
+        color: 0x141519,
+        roughness: 0.20,
+        metalness: 0.04,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.11,
+        bumpMap: layerTex,
+        bumpScale: 0.007,
+        envMapIntensity: 1.15,
+      });
+
+      materials.cuerpoMedio = new THREE.MeshPhysicalMaterial({
+        color: 0x00ff2a,
+        roughness: 0.22,
+        metalness: 0.02,
+        clearcoat: 0.78,
+        clearcoatRoughness: 0.14,
+        normalMap: honeycombNormal,
+        normalScale: new THREE.Vector2(1.55, 1.55),
+        envMapIntensity: 1.12,
+      });
+
+      materials.paloSoporte = new THREE.MeshPhysicalMaterial({
+        color: 0x141519,
+        roughness: 0.20,
+        metalness: 0.04,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.11,
+        bumpMap: layerTex,
+        bumpScale: 0.009,
+        envMapIntensity: 1.15,
+      });
+
+      // Ensamblaje de las 3 piezas
+      modelRoot = new THREE.Group();
+      groupCuerpoPrincipal = buildCuerpoPrincipal(materials.cuerpoPrincipal);
+      groupCuerpoMedio = buildCuerpoMedio(materials.cuerpoMedio);
+      groupPaloSoporte = buildPaloSoporte(materials.paloSoporte);
+
+      modelRoot.add(groupCuerpoPrincipal, groupCuerpoMedio, groupPaloSoporte);
+      scene.add(modelRoot);
+
+      applyLightingPreset('estudio');
+      applyAllColorsTo3D();
+
+      raycaster = new THREE.Raycaster();
+      setupCanvasInteraction(canvas);
+
+      const resizeObserver = new ResizeObserver(() => handleResize());
+      resizeObserver.observe(container);
+      window.addEventListener('resize', handleResize);
+    }
+
+    function handleResize() {
+      const container = document.getElementById('viewport-wrapper');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+
+    function setupCanvasInteraction(canvas) {
+      let downX = 0;
+      let downY = 0;
+      let downTime = 0;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        downX = e.clientX;
+        downY = e.clientY;
+        downTime = performance.now();
+        cameraAnim.active = false;
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+        const dt = performance.now() - downTime;
+        if (dist > 6 || dt > 350) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+
+        raycaster.setFromCamera(ndc, camera);
+        const intersects = raycaster.intersectObjects(modelRoot.children, true);
+
+        if (intersects.length > 0) {
+          const partKey = partMeshesMap.get(intersects[0].object);
+          if (partKey) selectPartFrom3D(partKey);
+        }
+      });
+    }
+
+    function selectPartFrom3D(partKey) {
+      triggerPartFlash(partKey);
+      const hud = document.getElementById('hud-selected-part');
+      if (hud) hud.textContent = `Editando: ${PARTS_META[partKey].label}`;
+
+      if (state.isAdminMode) {
+        state.activeAdminPart = partKey;
+        state.activeAdminSection = 'colors';
+        cancelColorEdit();
+      } else {
+        state.activeClientPart = partKey;
+      }
+      renderUI();
+    }
+
+    const CAMERA_PRESETS = {
+      front: { pos: [0.0, 0.15, 9.0], look: [0.0, -0.1, -0.4] },
+      threeQuarter: { pos: [4.5, 2.35, 8.1], look: [0.0, -0.1, -0.55] },
+      side: { pos: [9.4, 0.8, -0.9], look: [0.0, -0.1, -1.0] },
+      back: { pos: [-3.8, 2.2, -8.8], look: [0.0, -0.1, -1.2] },
+    };
+
+    function moveCameraToPreset(presetKey) {
+      const preset = CAMERA_PRESETS[presetKey];
+      if (!preset) return;
+      cameraAnim.targetPos.set(...preset.pos);
+      cameraAnim.targetLook.set(...preset.look);
+      cameraAnim.active = true;
+
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        const active = btn.dataset.cam === presetKey;
+        btn.className = active
+          ? 'cam-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-kubik-green/18 text-kubik-neon border border-kubik-green/45 transition-all cursor-pointer'
+          : 'cam-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-kubik-muted hover:text-white hover:bg-white/10 transition-all cursor-pointer';
+      });
+    }
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Vista Explosiva suave
+      state.explodeAmount += (state.targetExplodeAmount - state.explodeAmount) * Math.min(1, dt * 10);
+      if (groupCuerpoMedio && groupPaloSoporte) {
+        groupCuerpoMedio.position.z = state.explodeAmount * 1.65;
+        groupPaloSoporte.position.z = -state.explodeAmount * 1.75;
+      }
+
+      // Animación suave de presets de cámara
+      if (cameraAnim.active) {
+        const alpha = Math.min(1, dt * 6.5);
+        camera.position.lerp(cameraAnim.targetPos, alpha);
+        controls.target.lerp(cameraAnim.targetLook, alpha);
+        if (
+          camera.position.distanceTo(cameraAnim.targetPos) < 0.03 &&
+          controls.target.distanceTo(cameraAnim.targetLook) < 0.03
+        ) {
+          cameraAnim.active = false;
+        }
+      }
+
+      controls.autoRotate = state.autoRotate;
+      controls.autoRotateSpeed = 1.85;
+
+      // Destello sutil al seleccionar una parte
+      ['cuerpoPrincipal', 'cuerpoMedio', 'paloSoporte'].forEach((key) => {
+        if (flashTimers[key] > 0) {
+          flashTimers[key] = Math.max(0, flashTimers[key] - dt * 3.2);
+          const mat = materials[key];
+          const colorObj = state.selectedColors[key];
+          if (mat && colorObj) {
+            if (flashTimers[key] > 0.01) {
+              const pulse = Math.sin(flashTimers[key] * Math.PI) * 0.28;
+              mat.emissive.setHex(0x18ff5a);
+              mat.emissiveIntensity = Math.max(0.18, pulse);
+            } else {
+              applyColorToMaterial(key, colorObj);
+            }
+          }
+        }
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    /**
+     * Captura una miniatura liviana (JPEG 220x155) directamente desde el canvas 3D
+     * para mostrar en el carrito de compras sin sobrecargar Firestore.
+     */
+    function captureCartThumbnail() {
+      try {
+        renderer.render(scene, camera);
+        const src = renderer.domElement;
+        const out = document.createElement('canvas');
+        out.width = 220;
+        out.height = 155;
+        const ctx = out.getContext('2d');
+
+        const grad = ctx.createRadialGradient(110, 68, 12, 110, 77, 130);
+        grad.addColorStop(0, '#252b37');
+        grad.addColorStop(0.6, '#13161e');
+        grad.addColorStop(1, '#090A0D');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, out.width, out.height);
+
+        const srcAspect = src.width / src.height;
+        const dstAspect = out.width / out.height;
+        let drawW = out.width;
+        let drawH = out.height;
+        let offX = 0;
+        let offY = 0;
+        if (srcAspect > dstAspect) {
+          drawW = out.height * srcAspect;
+          offX = (out.width - drawW) / 2;
+        } else {
+          drawH = out.width / srcAspect;
+          offY = (out.height - drawH) / 2;
+        }
+        ctx.drawImage(src, offX, offY, drawW, drawH);
+        return out.toDataURL('image/jpeg', 0.72);
+      } catch (err) {
+        console.error('No se pudo capturar miniatura:', err);
+        return '';
+      }
+    }
+
+    function downloadScreenshotPNG() {
+      try {
+        renderer.render(scene, camera);
+        const src = renderer.domElement;
+        const out = document.createElement('canvas');
+        out.width = src.width;
+        out.height = src.height;
+        const ctx = out.getContext('2d');
+
+        const grad = ctx.createRadialGradient(
+          out.width * 0.5, out.height * 0.42, out.width * 0.05,
+          out.width * 0.5, out.height * 0.5, out.width * 0.7
+        );
+        grad.addColorStop(0, '#232833');
+        grad.addColorStop(0.55, '#14171F');
+        grad.addColorStop(1, '#090A0D');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(src, 0, 0);
+
+        const pad = Math.round(out.width * 0.025);
+        const fontSize = Math.max(18, Math.round(out.width * 0.024));
+        ctx.font = `700 ${fontSize}px "Space Grotesk", Inter, sans-serif`;
+        ctx.fillStyle = '#18FF5A';
+        ctx.fillText('Kubik3D', pad, out.height - pad - fontSize * 0.9);
+
+        const subSize = Math.max(12, Math.round(fontSize * 0.52));
+        ctx.font = `500 ${subSize}px Inter, sans-serif`;
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        const cp = state.selectedColors.cuerpoPrincipal?.name || '';
+        const cm = state.selectedColors.cuerpoMedio?.name || '';
+        const ps = state.selectedColors.paloSoporte?.name || '';
+        ctx.fillText(`Cubre Ganchera Fox · ${cp} / ${cm} / ${ps}`, pad, out.height - pad);
+
+        const link = document.createElement('a');
+        link.download = `Kubik3D-CubreGancheraFox-${Date.now()}.png`;
+        link.href = out.toDataURL('image/png');
+        link.click();
+        showToast('Foto PNG descargada');
+      } catch (err) {
+        console.error('Error generando PNG:', err);
+        showToast('No se pudo descargar la foto', 'error');
+      }
+    }
+
+    /* =========================================================================
+       6. LÓGICA DEL CARRITO DE COMPRAS MULTI-DISEÑO Y PEDIDOS WHATSAPP
+       ========================================================================= */
+    function getComboSignature(colorsObj) {
+      return ['cuerpoPrincipal', 'cuerpoMedio', 'paloSoporte']
+        .map((k) => {
+          const c = colorsObj[k] || {};
+          return `${(c.name || '').toLowerCase()}|${(c.hex || '').toUpperCase()}|${c.finish || ''}`;
+        })
+        .join('__');
+    }
+
+    function getCartTotalUnits() {
+      return state.cart.reduce((acc, item) => acc + (Number(item.qty) || 0), 0);
+    }
+
+    async function addCurrentDesignToCart(openDrawerAfter = false) {
+      const qtyToAdd = Math.max(1, Number(state.designQty) || 1);
+      const snapshotColors = {
+        cuerpoPrincipal: { ...state.selectedColors.cuerpoPrincipal },
+        cuerpoMedio: { ...state.selectedColors.cuerpoMedio },
+        paloSoporte: { ...state.selectedColors.paloSoporte },
+      };
+      const sig = getComboSignature(snapshotColors);
+      const existing = state.cart.find((item) => item.signature === sig);
+
+      if (existing) {
+        existing.qty += qtyToAdd;
+        const freshThumb = captureCartThumbnail();
+        if (freshThumb) existing.thumbnail = freshThumb;
+        showToast(`Se sumaron +${qtyToAdd} un. a tu diseño en el carrito`);
+      } else {
+        const thumbnail = captureCartThumbnail();
+        state.cart.push({
+          id: `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          signature: sig,
+          qty: qtyToAdd,
+          colors: snapshotColors,
+          thumbnail,
+          addedAt: Date.now(),
+        });
+        showToast(`Diseño agregado al carrito (${qtyToAdd} un.)`);
+      }
+
+      state.designQty = 1;
+      renderQtyUI();
+      renderCartUI();
+      await saveCartToFirestore();
+
+      if (openDrawerAfter) {
+        openCartDrawer();
+      }
+    }
+
+    async function updateCartItemQty(itemId, delta) {
+      const idx = state.cart.findIndex((i) => i.id === itemId);
+      if (idx === -1) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) {
+        state.cart.splice(idx, 1);
+      }
+      renderCartUI();
+      await saveCartToFirestore();
+    }
+
+    async function removeCartItem(itemId) {
+      state.cart = state.cart.filter((i) => i.id !== itemId);
+      renderCartUI();
+      await saveCartToFirestore();
+    }
+
+    async function clearCart() {
+      state.cart = [];
+      renderCartUI();
+      await saveCartToFirestore();
+      showToast('Carrito vaciado', 'info');
+    }
+
+    function loadCartItemInto3D(item) {
+      if (!item || !item.colors) return;
+      ['cuerpoPrincipal', 'cuerpoMedio', 'paloSoporte'].forEach((k) => {
+        if (item.colors[k]) {
+          state.selectedColors[k] = { ...item.colors[k] };
+        }
+      });
+      applyAllColorsTo3D();
+      closeCartDrawer();
+      renderUI();
+      showToast('Diseño cargado en el visor 3D', 'info');
+    }
+
+    function buildWhatsAppOrderText(customer) {
+      const unitPrice = Number(state.catalog.settings?.unitPrice) || 0;
+      const totalUnits = getCartTotalUnits();
+      const totalAmount = unitPrice > 0 ? totalUnits * unitPrice : 0;
+
+      const lines = [
+        '🟩 *NUEVO PEDIDO · KUBIK3D*',
+        'Producto: *Cubre Ganchera Fox (Impresión 3D)*',
+        '',
+        '👤 *Datos del cliente:*',
+        `• Nombre: ${customer.name || 'No indicado'}`,
+      ];
+      if (customer.city) lines.push(`• Ciudad / Zona: ${customer.city}`);
+      if (customer.notes) lines.push(`• Vehículo / Aclaraciones: ${customer.notes}`);
+
+      lines.push('', '🎨 *Detalle de diseños solicitados:*');
+
+      state.cart.forEach((item, idx) => {
+        const cp = item.colors.cuerpoPrincipal;
+        const cm = item.colors.cuerpoMedio;
+        const ps = item.colors.paloSoporte;
+        const subText = unitPrice > 0 ? ` (${formatARS(item.qty * unitPrice)})` : '';
+        lines.push(
+          '',
+          `*Diseño #${idx + 1}* — Cantidad: *${item.qty} u.*${subText}`,
+          `  • Cuerpo Principal: ${cp.name} (${FINISH_META[cp.finish]?.label || cp.finish})`,
+          `  • Cuerpo del Medio: ${cm.name} (${FINISH_META[cm.finish]?.label || cm.finish})`,
+          `  • Palo de Soporte: ${ps.name} (${FINISH_META[ps.finish]?.label || ps.finish})`
+        );
+      });
+
+      lines.push('', '━━━━━━━━━━━━━━━━━━');
+      lines.push(`📦 *Total de unidades:* ${totalUnits}`);
+      if (unitPrice > 0) {
+        lines.push(`💵 *Total estimado:* ${formatARS(totalAmount)} (${formatARS(unitPrice)} c/u)`);
+      } else {
+        lines.push('💵 *Precio:* A confirmar por WhatsApp');
+      }
+      lines.push('', '¡Hola Kubik3D! Quedo a la espera de la confirmación para coordinar el pedido.');
+
+      return lines.join('\n');
+    }
+
+    async function handleConfirmOrderWhatsApp() {
+      if (state.cart.length === 0) {
+        showToast('Agregá al menos un diseño al carrito', 'error');
+        return;
+      }
+
+      const nameInput = document.getElementById('checkout-name');
+      const cityInput = document.getElementById('checkout-city');
+      const notesInput = document.getElementById('checkout-notes');
+
+      const customerName = nameInput.value.trim();
+      if (!customerName) {
+        nameInput.focus();
+        showToast('Ingresá tu Nombre y Apellido para hacer el pedido', 'error');
+        return;
+      }
+
+      const customer = {
+        name: customerName,
+        city: cityInput.value.trim(),
+        notes: notesInput.value.trim(),
+      };
+
+      const message = buildWhatsAppOrderText(customer);
+      const waNumber = (state.catalog.settings?.whatsappNumber || DEFAULT_WHATSAPP).replace(/[^\d]/g, '') || DEFAULT_WHATSAPP;
+      const unitPrice = Number(state.catalog.settings?.unitPrice) || 0;
+      const totalUnits = getCartTotalUnits();
+
+      // Guardar pedido real en Firestore para el Panel Administrador (sin miniaturas pesadas)
+      const orderRecord = {
+        createdAt: Date.now(),
+        status: 'pendiente',
+        customer,
+        totalUnits,
+        unitPrice,
+        totalAmount: unitPrice > 0 ? totalUnits * unitPrice : 0,
+        items: state.cart.map((i) => ({
+          qty: i.qty,
+          colors: {
+            cuerpoPrincipal: { name: i.colors.cuerpoPrincipal.name, hex: i.colors.cuerpoPrincipal.hex, finish: i.colors.cuerpoPrincipal.finish },
+            cuerpoMedio: { name: i.colors.cuerpoMedio.name, hex: i.colors.cuerpoMedio.hex, finish: i.colors.cuerpoMedio.finish },
+            paloSoporte: { name: i.colors.paloSoporte.name, hex: i.colors.paloSoporte.hex, finish: i.colors.paloSoporte.finish },
+          },
+        })),
+      };
+
+      // Abrimos WhatsApp inmediatamente en la acción del clic para evitar bloqueo de popups
+      const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+      await saveOrderToFirestore(orderRecord);
+      showToast('Pedido registrado y enviado a WhatsApp de Kubik3D');
+    }
+
+    function openCartDrawer() {
+      const backdrop = document.getElementById('cart-drawer-backdrop');
+      const panel = document.getElementById('cart-drawer-panel');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        panel.classList.remove('translate-x-full');
+      });
+    }
+
+    function closeCartDrawer() {
+      const backdrop = document.getElementById('cart-drawer-backdrop');
+      const panel = document.getElementById('cart-drawer-panel');
+      panel.classList.add('translate-x-full');
+      setTimeout(() => backdrop.classList.add('hidden'), 260);
+    }
+
+    /* =========================================================================
+       7. RENDERIZADO DE UI (TIENDA, CARRITO Y PANEL ADMIN)
+       ========================================================================= */
+    function renderUI() {
+      renderHeaderAdminStatus();
+      renderTopPills();
+      renderModeSwitch();
+      renderCartUI();
+      if (state.isAdminMode) {
+        renderAdminView();
+      } else {
+        renderClientView();
+      }
+    }
+
+    function renderHeaderAdminStatus() {
+      const pill = document.getElementById('verified-admin-pill');
+      const emailSpan = document.getElementById('verified-admin-email');
+      const btnLabel = document.getElementById('btn-mode-label');
+
+      if (state.adminVerifiedViaEmail) {
+        pill.classList.remove('hidden');
+        pill.classList.add('md:inline-flex');
+        emailSpan.textContent = state.adminUserEmail || 'Admin verificado';
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('md:inline-flex');
+      }
+
+      if (state.isAdminMode) {
+        btnLabel.textContent = 'Ver Tienda';
+      } else if (state.isAdminAuthenticated) {
+        btnLabel.textContent = 'Panel Admin';
+      } else {
+        btnLabel.textContent = 'Admin';
+      }
+    }
+
+    function renderModeSwitch() {
+      const clientView = document.getElementById('client-view');
+      const adminView = document.getElementById('admin-view');
+      const btnToggle = document.getElementById('btn-mode-toggle');
+
+      if (state.isAdminMode) {
+        clientView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        adminView.classList.add('flex');
+        btnToggle.classList.add('border-kubik-green', 'text-kubik-neon');
+      } else {
+        adminView.classList.add('hidden');
+        adminView.classList.remove('flex');
+        clientView.classList.remove('hidden');
+        btnToggle.classList.remove('border-kubik-green', 'text-kubik-neon');
+      }
+    }
+
+    function renderTopPills() {
+      ['cuerpoPrincipal', 'cuerpoMedio', 'paloSoporte'].forEach((partKey) => {
+        const dot = document.getElementById(`pill-dot-${partKey}`);
+        const col = state.selectedColors[partKey];
+        if (dot && col) {
+          dot.style.backgroundColor = col.hex;
+          dot.style.boxShadow = col.finish === 'fluo' ? `0 0 8px ${col.hex}` : 'none';
+        }
+        const btn = document.querySelector(`[data-quick-part="${partKey}"]`);
+        const activePart = state.isAdminMode ? state.activeAdminPart : state.activeClientPart;
+        if (btn) {
+          if (activePart === partKey) {
+            btn.classList.add('border-kubik-green', 'bg-kubik-green/12');
+            btn.classList.remove('border-kubik-border', 'bg-kubik-surface');
+          } else {
+            btn.classList.remove('border-kubik-green', 'bg-kubik-green/12');
+            btn.classList.add('border-kubik-border', 'bg-kubik-surface');
+          }
+        }
+      });
+    }
+
+    function renderQtyUI() {
+      const qtyEl = document.getElementById('design-qty-value');
+      const subEl = document.getElementById('current-design-subtotal');
+      const unitPrice = Number(state.catalog.settings?.unitPrice) || 0;
+
+      if (qtyEl) qtyEl.textContent = String(state.designQty);
+      if (subEl) {
+        subEl.textContent = unitPrice > 0
+          ? `Subtotal: ${formatARS(unitPrice * state.designQty)}`
+          : 'Precio a confirmar por WhatsApp';
+      }
+    }
+
+    function renderClientView() {
+      const activePart = state.activeClientPart;
+      const unitPrice = Number(state.catalog.settings?.unitPrice) || 0;
+
+      // Badge precio unitario
+      const priceBadge = document.getElementById('unit-price-badge');
+      priceBadge.innerHTML = unitPrice > 0
+        ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold font-mono bg-kubik-green/15 text-kubik-neon border border-kubik-green/40">${formatARS(unitPrice)} c/u</span>`
+        : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-kubik-card text-kubik-muted border border-kubik-border">A confirmar</span>`;
+
+      // Pestañas de parte
+      document.querySelectorAll('.client-tab').forEach((btn) => {
+        const isActive = btn.dataset.clientTab === activePart;
+        btn.className = isActive
+          ? 'client-tab px-2 py-2.5 rounded-lg text-xs font-bold bg-kubik-green text-black shadow-[0_0_16px_rgba(0,230,64,0.32)] transition-all text-center cursor-pointer'
+          : 'client-tab px-2 py-2.5 rounded-lg text-xs font-semibold text-kubik-muted hover:text-white hover:bg-kubik-card transition-all text-center cursor-pointer';
+      });
+
+      document.getElementById('client-part-title').textContent = PARTS_META[activePart].label;
+      document.getElementById('client-part-desc').textContent = PARTS_META[activePart].desc;
+
+      const allColors = state.catalog[activePart] || [];
+      const showOut = Boolean(state.catalog.settings?.showOutOfStock);
+      const visibleColors = showOut ? allColors : allColors.filter((c) => c.inStock);
+
+      document.getElementById('client-part-count').textContent =
+        `${allColors.filter((c) => c.inStock).length} disp.`;
+
+      const grid = document.getElementById('client-swatches-grid');
+      grid.innerHTML = '';
+
+      if (visibleColors.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full py-8 text-center rounded-xl border border-dashed border-kubik-border text-xs text-kubik-muted">
+            No hay colores disponibles para esta pieza en este momento.
+          </div>
+        `;
+      } else {
+        const selectedId = state.selectedColors[activePart]?.id;
+
+        visibleColors.forEach((color) => {
+          const isSelected = color.id === selectedId;
+          const finishLabel = FINISH_META[color.finish]?.label || 'PETG';
+          const disabled = !color.inStock;
+          const isLight = getHexLuminance(color.hex) > 0.62;
+
+          let swatchStyle = `background-color: ${escapeHtml(color.hex)};`;
+          if (color.finish === 'silk') {
+            swatchStyle = `background: linear-gradient(135deg, #ffffff88 0%, ${escapeHtml(color.hex)} 48%, #00000055 100%);`;
+          } else if (color.finish === 'fluo') {
+            swatchStyle = `background-color: ${escapeHtml(color.hex)}; box-shadow: 0 0 12px ${escapeHtml(color.hex)}aa;`;
+          }
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.disabled = disabled;
+          card.className = [
+            'group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all',
+            disabled
+              ? 'opacity-45 cursor-not-allowed bg-kubik-bg border-kubik-border'
+              : isSelected
+                ? 'bg-kubik-green/14 border-kubik-green shadow-[0_0_16px_rgba(0,230,64,0.22)] cursor-pointer'
+                : 'bg-kubik-card border-kubik-border hover:border-white/35 hover:bg-kubik-elevated cursor-pointer',
+          ].join(' ');
+
+          card.innerHTML = `
+            <span class="w-10 h-10 rounded-full shrink-0 border-2 ${isSelected ? 'border-kubik-neon scale-105' : 'border-white/30'} flex items-center justify-center transition-transform" style="${swatchStyle}">
+              ${isSelected ? `<svg class="w-4 h-4 ${isLight ? 'text-black' : 'text-white'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>` : ''}
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-white truncate">${escapeHtml(color.name)}</p>
+              <p class="text-[10px] ${disabled ? 'text-red-400 font-semibold' : 'text-kubik-muted'} truncate mt-0.5">
+                ${disabled ? 'Sin stock' : escapeHtml(finishLabel)}
+              </p>
+            </div>
+          `;
+
+          if (!disabled) {
+            card.addEventListener('click', () => {
+              state.selectedColors[activePart] = color;
+              applyColorToMaterial(activePart, color);
+              triggerPartFlash(activePart);
+              renderClientView();
+              renderTopPills();
+            });
+          }
+
+          grid.appendChild(card);
+        });
+      }
+
+      // Resumen actual de 3 piezas
+      const summaryEl = document.getElementById('summary-list');
+      summaryEl.innerHTML = '';
+      ['cuerpoPrincipal', 'cuerpoMedio', 'paloSoporte'].forEach((partKey) => {
+        const c = state.selectedColors[partKey];
+        const finishLabel = FINISH_META[c?.finish]?.label || '';
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-kubik-card border border-kubik-border';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-5 h-5 rounded-full border border-white/30 shrink-0" style="background-color:${escapeHtml(c?.hex || '#141519')}"></span>
+            <div class="min-w-0">
+              <p class="text-[10px] uppercase tracking-wide text-kubik-muted leading-none">${PARTS_META[partKey].label}</p>
+              <p class="text-xs font-bold text-white truncate mt-1">${escapeHtml(c?.name || 'Sin definir')}</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-kubik-bg border border-kubik-border text-kubik-muted shrink-0">
+            ${escapeHtml(finishLabel)}
+          </span>
+        `;
+        summaryEl.appendChild(row);
+      });
+
+      renderQtyUI();
+    }
+
+    function renderCartUI() {
+      const totalUnits = getCartTotalUnits();
+      const unitPrice = Number(state.catalog.settings?.unitPrice) || 0;
+
+      // Badge header
+      const badge = document.getElementById('header-cart-badge');
+      if (badge) {
+        badge.textContent = String(totalUnits);
+        badge.className = totalUnits > 0
+          ? 'inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-kubik-neon text-black shadow-[0_0_10px_rgba(24,255,90,0.55)]'
+          : 'inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-kubik-elevated text-kubik-muted';
+      }
+
+      document.getElementById('cart-drawer-subtitle').textContent =
+        `${totalUnits} ${totalUnits === 1 ? 'unidad' : 'unidades'} · ${state.cart.length} ${state.cart.length === 1 ? 'diseño' : 'diseños'}`;
+
+      document.getElementById('cart-total-units').textContent = String(totalUnits);
+      document.getElementById('cart-total-price').textContent =
+        unitPrice > 0 && totalUnits > 0
+          ? formatARS(unitPrice * totalUnits)
+          : 'Precio a confirmar por WhatsApp';
+
+      const btnConfirm = document.getElementById('btn-confirm-whatsapp');
+      const formBox = document.getElementById('cart-checkout-form-box');
+      const listEl = document.getElementById('cart-items-list');
+      listEl.innerHTML = '';
+
+      if (state.cart.length === 0) {
+        btnConfirm.disabled = true;
+        formBox.classList.add('hidden');
+        listEl.innerHTML = `
+          <div class="py-12 px-4 text-center rounded-2xl border border-dashed border-kubik-border bg-kubik-card/40 space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-kubik-card border border-kubik-border mx-auto flex items-center justify-center text-kubik-muted">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+            </div>
+            <p class="text-sm font-semibold text-white">Tu carrito está vacío</p>
+            <p class="text-xs text-kubik-muted">Elegí los colores en el visor 3D y tocá "Agregar al carrito" para armar tu pedido multi-diseño.</p>
+          </div>
+        `;
+        return;
+      }
+
+      btnConfirm.disabled = false;
+      formBox.classList.remove('hidden');
+
+      state.cart.forEach((item, idx) => {
+        const cp = item.colors.cuerpoPrincipal;
+        const cm = item.colors.cuerpoMedio;
+        const ps = item.colors.paloSoporte;
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-kubik-card border border-kubik-border p-3 space-y-2.5';
+
+        const thumbHtml = item.thumbnail
+          ? `<img src="${item.thumbnail}" alt="Diseño ${idx + 1}" class="w-24 h-[72px] object-cover rounded-xl border border-kubik-border shrink-0 bg-kubik-bg" />`
+          : `<div class="w-24 h-[72px] rounded-xl border border-kubik-border shrink-0 bg-kubik-bg flex items-center justify-center text-[10px] text-kubik-muted">3D Fox</div>`;
+
+        card.innerHTML = `
+          <div class="flex gap-3">
+            ${thumbHtml}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-xs font-bold text-white">Diseño #${idx + 1}</p>
+                <button type="button" data-cart-action="remove" title="Quitar del carrito"
+                  class="text-kubik-muted hover:text-red-400 p-0.5 cursor-pointer">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                </button>
+              </div>
+              <div class="mt-1.5 space-y-1 text-[11px]">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full border border-white/30 shrink-0" style="background:${escapeHtml(cp.hex)}"></span>
+                  <span class="text-kubik-muted">Ppal:</span>
+                  <span class="text-white font-medium truncate">${escapeHtml(cp.name)}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full border border-white/30 shrink-0" style="background:${escapeHtml(cm.hex)}"></span>
+                  <span class="text-kubik-muted">Medio:</span>
+                  <span class="text-white font-medium truncate">${escapeHtml(cm.name)}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full border border-white/30 shrink-0" style="background:${escapeHtml(ps.hex)}"></span>
+                  <span class="text-kubik-muted">Palo:</span>
+                  <span class="text-white font-medium truncate">${escapeHtml(ps.name)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-kubik-border/80 gap-2">
+            <button type="button" data-cart-action="load3d"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-kubik-bg hover:border-kubik-green border border-kubik-border text-[11px] font-semibold text-kubik-neon transition-all cursor-pointer">
+              Ver en 3D
+            </button>
+
+            <div class="flex items-center gap-2">
+              ${unitPrice > 0 ? `<span class="text-xs font-mono text-kubik-muted">${formatARS(unitPrice * item.qty)}</span>` : ''}
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-cart-action="minus" class="w-7 h-7 rounded-lg bg-kubik-bg hover:bg-kubik-elevated border border-kubik-border text-white font-bold text-sm cursor-pointer">−</button>
+                <span class="w-6 text-center font-mono text-xs font-bold text-white">${item.qty}</span>
+                <button type="button" data-cart-action="plus" class="w-7 h-7 rounded-lg bg-kubik-bg hover:bg-kubik-elevated border border-kubik-border text-white font-bold text-sm cursor-pointer">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        card.querySelector('[data-cart-action="minus"]').addEventListener('click', () => updateCartItemQty(item.id, -1));
+        card.querySelector('[data-cart-action="plus"]').addEventListener('click', () => updateCartItemQty(item.id, 1));
+        card.querySelector('[data-cart-action="remove"]').addEventListener('click', () => removeCartItem(item.id));
+        card.querySelector('[data-cart-action="load3d"]').addEventListener('click', () => loadCartItemInto3D(item));
+        listEl.appendChild(card);
+      });
+    }
+
+    /* =========================================================================
+       8. PANEL ADMINISTRADOR (COLORES + PEDIDOS + TIENDA)
+       ========================================================================= */
+    function renderOrdersBadge() {
+      const pendingCount = state.orders.filter((o) => (o.status || 'pendiente') === 'pendiente').length;
+      const badge = document.getElementById('admin-orders-badge');
+      if (!badge) return;
+      if (pendingCount > 0) {
+        badge.textContent = String(pendingCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderAdminView() {
+      renderOrdersBadge();
+
+      const methodBadge = document.getElementById('admin-auth-method-badge');
+      if (methodBadge) {
+        methodBadge.textContent = state.adminVerifiedViaEmail ? `· ${state.adminUserEmail}` : '· Sesión clave';
+      }
+
+      document.querySelectorAll('.admin-sec-btn').forEach((btn) => {
+        const active = btn.dataset.adminSection === state.activeAdminSection;
+        btn.className = active
+          ? 'admin-sec-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-kubik-green text-black cursor-pointer flex items-center justify-center gap-1'
+          : 'admin-sec-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-kubik-muted hover:text-white cursor-pointer flex items-center justify-center gap-1';
+      });
+
+      const secColors = document.getElementById('admin-section-colors');
+      const secOrders = document.getElementById('admin-section-orders');
+      const secSettings = document.getElementById('admin-section-settings');
+
+      secColors.classList.toggle('hidden', state.activeAdminSection !== 'colors');
+      secOrders.classList.toggle('hidden', state.activeAdminSection !== 'orders');
+      secSettings.classList.toggle('hidden', state.activeAdminSection !== 'settings');
+
+      if (state.activeAdminSection === 'orders') {
+        renderAdminOrdersList();
+        return;
+      }
+
+      if (state.activeAdminSection === 'settings') {
+        document.getElementById('input-unit-price').value = String(state.catalog.settings?.unitPrice || 0);
+        document.getElementById('input-whatsapp').value = state.catalog.settings?.whatsappNumber || DEFAULT_WHATSAPP;
+        document.getElementById('input-admin-email').value = state.catalog.settings?.adminEmail || DEFAULT_ADMIN_EMAIL;
+        document.getElementById('input-show-outofstock').checked = Boolean(state.catalog.settings?.showOutOfStock);
+        document.getElementById('input-new-password').value = '';
+        return;
+      }
+
+      // Sección Colores
+      const partKey = state.activeAdminPart;
+      document.querySelectorAll('.admin-part-tab').forEach((btn) => {
+        const active = btn.dataset.adminPart === partKey;
+        btn.className = active
+          ? 'admin-part-tab px-2 py-2 rounded-lg text-xs font-bold bg-kubik-green text-black transition-all cursor-pointer'
+          : 'admin-part-tab px-2 py-2 rounded-lg text-xs font-semibold text-kubik-muted hover:text-white transition-all cursor-pointer';
+      });
+
+      const copySelect = document.getElementById('select-copy-target');
+      const otherParts = ['cuerpoPrincipal', 'cuerpoMedio', 'paloSoporte'].filter((p) => p !== partKey);
+      copySelect.innerHTML = otherParts
+        .map((p) => `<option value="${p}">${PARTS_META[p].label}</option>`)
+        .join('');
+
+      const list = state.catalog[partKey] || [];
+      document.getElementById('admin-list-title').textContent = `Colores · ${PARTS_META[partKey].label}`;
+      document.getElementById('admin-list-count').textContent = `${list.length} total`;
+
+      const listContainer = document.getElementById('admin-colors-list');
+      listContainer.innerHTML = '';
+
+      if (list.length === 0) {
+        listContainer.innerHTML = `
+          <div class="py-6 text-center rounded-xl border border-dashed border-kubik-border text-xs text-kubik-muted">
+            No hay colores cargados para esta pieza.
+          </div>
+        `;
+        return;
+      }
+
+      list.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 p-2.5 rounded-xl bg-kubik-card border ${item.inStock ? 'border-kubik-border' : 'border-red-500/25 opacity-75'}`;
+        const finishLabel = FINISH_META[item.finish]?.label || 'Brillante';
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" data-action="preview" title="Previsualizar en 3D">
+            <span class="w-7 h-7 rounded-full border border-white/30 shrink-0" style="background-color:${escapeHtml(item.hex)}"></span>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-white truncate">${escapeHtml(item.name)}</p>
+              <p class="text-[10px] text-kubik-muted font-mono truncate">${escapeHtml(item.hex.toUpperCase())} · ${escapeHtml(finishLabel)}</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-action="up" ${index === 0 ? 'disabled' : ''} title="Subir"
+              class="p-1.5 rounded-lg bg-kubik-bg hover:bg-kubik-elevated disabled:opacity-25 text-kubik-muted hover:text-white cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+            </button>
+            <button type="button" data-action="down" ${index === list.length - 1 ? 'disabled' : ''} title="Bajar"
+              class="p-1.5 rounded-lg bg-kubik-bg hover:bg-kubik-elevated disabled:opacity-25 text-kubik-muted hover:text-white cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <button type="button" data-action="stock" title="Cambiar stock"
+              class="px-2 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${item.inStock ? 'bg-kubik-green/15 text-kubik-neon border-kubik-green/40' : 'bg-red-500/15 text-red-400 border-red-500/35'}">
+              ${item.inStock ? 'Stock' : 'Agotado'}
+            </button>
+            <button type="button" data-action="edit" title="Editar"
+              class="p-1.5 rounded-lg bg-kubik-bg hover:bg-kubik-elevated text-kubik-muted hover:text-kubik-neon cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+            </button>
+            <button type="button" data-action="delete" title="Eliminar"
+              class="p-1.5 rounded-lg bg-kubik-bg hover:bg-red-500/20 text-kubik-muted hover:text-red-400 cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+            </button>
+          </div>
+        `;
+
+        row.querySelector('[data-action="preview"]').addEventListener('click', () => {
+          state.selectedColors[partKey] = item;
+          applyColorToMaterial(partKey, item);
+          triggerPartFlash(partKey);
+          renderTopPills();
+        });
+        row.querySelector('[data-action="up"]').addEventListener('click', () => reorderColor(partKey, index, -1));
+        row.querySelector('[data-action="down"]').addEventListener('click', () => reorderColor(partKey, index, 1));
+        row.querySelector('[data-action="stock"]').addEventListener('click', () => toggleColorStock(partKey, item.id));
+        row.querySelector('[data-action="edit"]').addEventListener('click', () => startEditColor(item));
+        row.querySelector('[data-action="delete"]').addEventListener('click', () => {
+          openConfirmModal(
+            'Eliminar filamento',
+            `¿Seguro que querés eliminar "${item.name}" de ${PARTS_META[partKey].label}?`,
+            () => deleteColor(partKey, item.id)
+          );
+        });
+
+        listContainer.appendChild(row);
+      });
+    }
+
+    function renderAdminOrdersList() {
+      const container = document.getElementById('admin-orders-list');
+      const countEl = document.getElementById('orders-total-count');
+      countEl.textContent = `${state.orders.length} pedidos`;
+      container.innerHTML = '';
+
+      if (state.orders.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 px-4 text-center rounded-xl border border-dashed border-kubik-border text-xs text-kubik-muted">
+            Todavía no se registraron pedidos desde la tienda web.
+          </div>
+        `;
+        return;
+      }
+
+      state.orders.forEach((order) => {
+        const statusKey = ORDER_STATUS_META[order.status] ? order.status : 'pendiente';
+        const stMeta = ORDER_STATUS_META[statusKey];
+
+        const itemsHtml = (order.items || []).map((it, i) => {
+          const cp = it.colors?.cuerpoPrincipal || {};
+          const cm = it.colors?.cuerpoMedio || {};
+          const ps = it.colors?.paloSoporte || {};
+          return `
+            <div class="p-2 rounded-lg bg-kubik-bg border border-kubik-border text-[11px] space-y-1">
+              <div class="flex items-center justify-between font-semibold text-white">
+                <span>Diseño #${i + 1}</span>
+                <span class="font-mono text-kubik-neon">×${it.qty} u.</span>
+              </div>
+              <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-kubik-muted">
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border border-white/25" style="background:${escapeHtml(cp.hex)}"></span>Ppal: ${escapeHtml(cp.name)}</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border border-white/25" style="background:${escapeHtml(cm.hex)}"></span>Medio: ${escapeHtml(cm.name)}</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border border-white/25" style="background:${escapeHtml(ps.hex)}"></span>Palo: ${escapeHtml(ps.name)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-xl bg-kubik-card border border-kubik-border space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-white truncate">${escapeHtml(order.customer?.name || 'Cliente sin nombre')}</p>
+              <p class="text-[10px] text-kubik-muted font-mono">${escapeHtml(formatDateAR(order.createdAt))}${order.customer?.city ? ` · ${escapeHtml(order.customer.city)}` : ''}</p>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${stMeta.badgeClass}">
+              ${stMeta.label}
+            </span>
+          </div>
+
+          ${order.customer?.notes ? `<p class="text-[11px] text-neutral-300 bg-kubik-bg/70 px-2.5 py-1.5 rounded-lg border border-kubik-border/60">📝 ${escapeHtml(order.customer.notes)}</p>` : ''}
+
+          <div class="space-y-1.5">${itemsHtml}</div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-kubik-border/80 gap-2 flex-wrap">
+            <span class="text-[11px] font-mono text-white">
+              Total: <strong>${order.totalUnits || 0} u.</strong>${order.totalAmount > 0 ? ` · <span class="text-kubik-neon">${formatARS(order.totalAmount)}</span>` : ''}
+            </span>
+
+            <div class="flex items-center gap-1.5">
+              <select data-order-status="${escapeHtml(order.id)}"
+                class="px-2 py-1 rounded-lg bg-kubik-bg border border-kubik-border text-[11px] text-white focus:outline-none focus:border-kubik-green cursor-pointer">
+                <option value="pendiente" ${statusKey === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                <option value="en_impresion" ${statusKey === 'en_impresion' ? 'selected' : ''}>En impresión</option>
+                <option value="entregado" ${statusKey === 'entregado' ? 'selected' : ''}>Entregado</option>
+              </select>
+
+              <button type="button" data-order-delete="${escapeHtml(order.id)}" title="Eliminar pedido"
+                class="p-1.5 rounded-lg bg-kubik-bg hover:bg-red-500/20 text-kubik-muted hover:text-red-400 cursor-pointer">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+              </button>
+            </div>
+          </div>
+        `;
+
+        card.querySelector(`[data-order-status="${order.id}"]`).addEventListener('change', async (e) => {
+          await updateOrderStatus(order.id, e.target.value);
+        });
+        card.querySelector(`[data-order-delete="${order.id}"]`).addEventListener('click', () => {
+          openConfirmModal(
+            'Eliminar registro de pedido',
+            `¿Querés eliminar el pedido de "${order.customer?.name || 'Cliente'}" del historial?`,
+            () => deleteOrderRecord(order.id)
+          );
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    async function updateOrderStatus(orderId, newStatus) {
+      if (!state.firebaseReady || !state.currentUser || !state.db) {
+        const local = state.orders.find((o) => o.id === orderId);
+        if (local) local.status = newStatus;
+        renderAdminOrdersList();
+        renderOrdersBadge();
+        return;
+      }
+      try {
+        const ref = doc(state.db, 'artifacts', state.appId, 'public', 'data', 'kubik3d_orders', orderId);
+        await updateDoc(ref, { status: newStatus });
+        showToast(`Pedido marcado como "${ORDER_STATUS_META[newStatus]?.label || newStatus}"`);
+      } catch (err) {
+        console.error('Error actualizando estado de pedido:', err);
+        showToast('No se pudo actualizar el estado', 'error');
+      }
+    }
+
+    async function deleteOrderRecord(orderId) {
+      if (!state.firebaseReady || !state.currentUser || !state.db) {
+        state.orders = state.orders.filter((o) => o.id !== orderId);
+        renderAdminOrdersList();
+        renderOrdersBadge();
+        return;
+      }
+      try {
+        const ref = doc(state.db, 'artifacts', state.appId, 'public', 'data', 'kubik3d_orders', orderId);
+        await deleteDoc(ref);
+        showToast('Pedido eliminado del historial', 'info');
+      } catch (err) {
+        console.error('Error eliminando pedido:', err);
+        showToast('No se pudo eliminar el pedido', 'error');
+      }
+    }
+
+    /* ----- CRUD Colores Admin ----- */
+    function startEditColor(item) {
+      state.editingColorId = item.id;
+      document.getElementById('edit-color-id').value = item.id;
+      document.getElementById('input-color-name').value = item.name;
+      document.getElementById('input-color-hex').value = item.hex.toUpperCase();
+      document.getElementById('input-color-picker').value = item.hex;
+      document.getElementById('input-color-finish').value = FINISH_META[item.finish] ? (item.finish === 'petg' ? 'brillante' : item.finish) : 'brillante';
+      document.getElementById('input-color-stock').checked = Boolean(item.inStock);
+      document.getElementById('form-color-heading').textContent = 'Editando filamento';
+      document.getElementById('btn-save-color').textContent = 'Guardar cambios';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      document.getElementById('btn-add-all-parts').classList.add('hidden');
+      document.getElementById('input-color-name').focus();
+    }
+
+    function cancelColorEdit() {
+      state.editingColorId = null;
+      document.getElementById('edit-color-id').value = '';
+      document.getElementById('input-color-name').value = '';
+      document.getElementById('input-color-hex').value = '#00FF2A';
+      document.getElementById('input-color-picker').value = '#00FF2A';
+      document.getElementById('input-color-finish').value = 'brillante';
+      document.getElementById('input-color-stock').checked = true;
+      document.getElementById('form-color-heading').textContent = 'Nuevo filamento';
+      document.getElementById('btn-save-color').textContent = 'Agregar a esta parte';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      document.getElementById('btn-add-all-parts').classList.remove('hidden');
+    }
+
+    function getFormColorPayload() {
+      const name = document.getElementById('input-color-name').value.trim();
+      const hex = normalizeHex(document.getElementById('input-color-hex').value);
+      const finish = document.getElementById('input-color-finish').value;
+      const inStock = document.getElementById('input-color-stock').checked;
+
+      if (!name) {
+        showToast('Ingresá un nombre para el color', 'error');
+        return null;
+      }
+      if (!hex) {
+        showToast('Código HEX inválido (ej: #00FF2A)', 'error');
+        return null;
+      }
+      return { name, hex, finish, inStock };
+    }
+
+    async function handleSaveColorForm(e) {
+      e.preventDefault();
+      const payload = getFormColorPayload();
+      if (!payload) return;
+
+      const partKey = state.activeAdminPart;
+      const list = state.catalog[partKey];
+
+      if (state.editingColorId) {
+        const idx = list.findIndex((c) => c.id === state.editingColorId);
+        if (idx !== -1) {
+          list[idx] = { ...list[idx], ...payload };
+          if (state.selectedColors[partKey]?.id === state.editingColorId) {
+            state.selectedColors[partKey] = list[idx];
+            applyColorToMaterial(partKey, list[idx]);
+          }
+        }
+        cancelColorEdit();
+        showToast('Filamento actualizado');
+      } else {
+        const newColor = { id: `${partKey}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, ...payload };
+        list.push(newColor);
+        state.selectedColors[partKey] = newColor;
+        applyColorToMaterial(partKey, newColor);
+        triggerPartFlash(partKey);
+        cancelColorEdit();
+        showToast(`"${newColor.name}" agregado a ${PARTS_META[partKey].label}`);
+      }
+
+      ensureValidSelection();
+      renderUI();
+      await saveCatalogToFirestore();
+    }
+
+    async function handleAddToAllParts() {
+      const payload = getFormColorPayload();
+      if (!payload) return;
+
+      const stamp = Date.now();
+      ['cuerpoPrincipal', 'cuerpoMedio', 'paloSoporte'].forEach((partKey, i) => {
+        state.catalog[partKey].push({ id: `${partKey}_${stamp}_${i}`, ...payload });
+      });
+
+      const activeList = state.catalog[state.activeAdminPart];
+      const latest = activeList[activeList.length - 1];
+      state.selectedColors[state.activeAdminPart] = latest;
+      applyColorToMaterial(state.activeAdminPart, latest);
+      triggerPartFlash(state.activeAdminPart);
+
+      cancelColorEdit();
+      renderUI();
+      showToast(`"${payload.name}" agregado a las 3 partes`);
+      await saveCatalogToFirestore();
+    }
+
+    async function reorderColor(partKey, index, delta) {
+      const list = state.catalog[partKey];
+      const target = index + delta;
+      if (target < 0 || target >= list.length) return;
+      [list[index], list[target]] = [list[target], list[index]];
+      renderUI();
+      await saveCatalogToFirestore();
+    }
+
+    async function toggleColorStock(partKey, id) {
+      const item = state.catalog[partKey].find((c) => c.id === id);
+      if (!item) return;
+      item.inStock = !item.inStock;
+      ensureValidSelection();
+      applyAllColorsTo3D();
+      renderUI();
+      showToast(item.inStock ? `"${item.name}" disponible` : `"${item.name}" sin stock`, 'info');
+      await saveCatalogToFirestore();
+    }
+
+    async function deleteColor(partKey, id) {
+      state.catalog[partKey] = state.catalog[partKey].filter((c) => c.id !== id);
+      if (state.editingColorId === id) cancelColorEdit();
+      ensureValidSelection();
+      applyAllColorsTo3D();
+      renderUI();
+      showToast('Filamento eliminado', 'info');
+      await saveCatalogToFirestore();
+    }
+
+    async function handleCopyPalette() {
+      const srcPart = state.activeAdminPart;
+      const dstPart = document.getElementById('select-copy-target').value;
+      if (!dstPart || dstPart === srcPart) return;
+
+      const srcList = state.catalog[srcPart] || [];
+      const dstList = state.catalog[dstPart] || [];
+      let added = 0;
+
+      srcList.forEach((c, idx) => {
+        const exists = dstList.some(
+          (d) => d.hex.toUpperCase() === c.hex.toUpperCase() && d.finish === c.finish && d.name.toLowerCase() === c.name.toLowerCase()
+        );
+        if (!exists) {
+          dstList.push({
+            id: `${dstPart}_cp_${Date.now()}_${idx}`,
+            name: c.name,
+            hex: c.hex,
+            finish: c.finish,
+            inStock: c.inStock,
+          });
+          added++;
+        }
+      });
+
+      if (added === 0) {
+        showToast(`Esos colores ya están cargados en ${PARTS_META[dstPart].label}`, 'info');
+        return;
+      }
+
+      renderUI();
+      showToast(`Se copiaron ${added} colores a ${PARTS_META[dstPart].label}`);
+      await saveCatalogToFirestore();
+    }
+
+    async function handleSaveSettings() {
+      const unitPrice = Math.max(0, Math.round(Number(document.getElementById('input-unit-price').value) || 0));
+      const rawWa = document.getElementById('input-whatsapp').value.replace(/[^\d]/g, '') || DEFAULT_WHATSAPP;
+      const adminEmail = (document.getElementById('input-admin-email').value.trim().toLowerCase()) || DEFAULT_ADMIN_EMAIL;
+      const showOut = document.getElementById('input-show-outofstock').checked;
+      const newPass = document.getElementById('input-new-password').value.trim();
+
+      if (newPass && newPass.length < 6) {
+        showToast('La nueva contraseña debe tener al menos 6 caracteres', 'error');
+        return;
+      }
+
+      state.catalog.settings.unitPrice = unitPrice;
+      state.catalog.settings.whatsappNumber = rawWa;
+      state.catalog.settings.adminEmail = adminEmail;
+      state.catalog.settings.showOutOfStock = showOut;
+      if (newPass) {
+        state.catalog.settings.adminPassword = newPass;
+        document.getElementById('input-new-password').value = '';
+      }
+
+      renderUI();
+      showToast('Configuración de tienda guardada');
+      await saveCatalogToFirestore();
+    }
+
+    /* =========================================================================
+       9. AUTENTICACIÓN ADMIN (GOOGLE EMAIL DIRECTO O CONTRASEÑA)
+       ========================================================================= */
+    function openAdminAuthModal() {
+      const modal = document.getElementById('admin-auth-modal');
+      const errEl = document.getElementById('admin-auth-error');
+      const input = document.getElementById('admin-password-input');
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+      input.value = '';
+      input.type = 'password';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function closeAdminAuthModal() {
+      const modal = document.getElementById('admin-auth-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handleGoogleAdminSignIn() {
+      const errEl = document.getElementById('admin-auth-error');
+      errEl.classList.add('hidden');
+
+      if (!state.auth) {
+        errEl.textContent = 'Inicio con Google no disponible sin conexión Firebase. Usá la contraseña de administrador.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        const result = await signInWithPopup(state.auth, provider);
+        const user = result.user;
+        const expectedEmail = (state.catalog.settings?.adminEmail || DEFAULT_ADMIN_EMAIL).trim().toLowerCase();
+        const email = (user?.email || '').trim().toLowerCase();
+
+        if (email && email === expectedEmail) {
+          state.currentUser = user;
+          state.isAdminAuthenticated = true;
+          state.adminVerifiedViaEmail = true;
+          state.adminUserEmail = user.email;
+          state.isAdminMode = true;
+          closeAdminAuthModal();
+          renderUI();
+          showToast(`Bienvenido ${user.email} · Acceso directo Admin`);
+        } else {
+          errEl.textContent = `La cuenta ${user?.email || 'seleccionada'} no tiene permisos de administrador.`;
+          errEl.classList.remove('hidden');
+          // Volver a sesión anónima para mantener lectura limpia de la tienda
+          await signOut(state.auth);
+          const anon = await signInAnonymously(state.auth);
+          state.currentUser = anon.user;
+        }
+      } catch (err) {
+        console.error('Error Google Sign-In:', err);
+        errEl.textContent = 'No se pudo abrir la ventana de Google en este navegador/vista previa. Ingresá con tu contraseña de administrador.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function handleAdminLogout() {
+      state.isAdminMode = false;
+      state.isAdminAuthenticated = false;
+      state.adminVerifiedViaEmail = false;
+      state.adminUserEmail = '';
+
+      try {
+        if (state.auth && state.auth.currentUser && !state.auth.currentUser.isAnonymous) {
+          await signOut(state.auth);
+          const anon = await signInAnonymously(state.auth);
+          state.currentUser = anon.user;
+          attachUserCartListener(state.currentUser.uid);
+        }
+      } catch (err) {
+        console.error('Error al cerrar sesión Google:', err);
+      }
+
+      ensureValidSelection();
+      applyAllColorsTo3D();
+      renderUI();
+      showToast('Sesión de administrador cerrada', 'info');
+    }
+
+    /* =========================================================================
+       10. EVENTOS DE TODA LA INTERFAZ
+       ========================================================================= */
+    function bindEvents() {
+      // Header: Abrir Carrito
+      document.getElementById('btn-open-cart').addEventListener('click', openCartDrawer);
+      document.getElementById('btn-close-cart').addEventListener('click', closeCartDrawer);
+      document.getElementById('cart-drawer-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'cart-drawer-backdrop') closeCartDrawer();
+      });
+
+      // Header: Botón Admin / Ver Tienda
+      document.getElementById('btn-mode-toggle').addEventListener('click', () => {
+        if (state.isAdminMode) {
+          state.isAdminMode = false;
+          ensureValidSelection();
+          applyAllColorsTo3D();
+          renderUI();
+        } else if (state.isAdminAuthenticated || checkAutoAdminByEmail(state.currentUser)) {
+          state.isAdminAuthenticated = true;
+          state.isAdminMode = true;
+          renderUI();
+        } else {
+          openAdminAuthModal();
+        }
+      });
+
+      // Modal Auth Admin
+      document.getElementById('btn-close-auth-modal').addEventListener('click', closeAdminAuthModal);
+      document.getElementById('admin-auth-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'admin-auth-modal') closeAdminAuthModal();
+      });
+
+      document.getElementById('btn-google-admin-login').addEventListener('click', handleGoogleAdminSignIn);
+
+      document.getElementById('btn-toggle-pass-vis').addEventListener('click', () => {
+        const inp = document.getElementById('admin-password-input');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('admin-password-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = document.getElementById('admin-password-input').value;
+        const expected = state.catalog.settings?.adminPassword || DEFAULT_ADMIN_PASS;
+        const errEl = document.getElementById('admin-auth-error');
+
+        if (entered === expected) {
+          state.isAdminAuthenticated = true;
+          state.isAdminMode = true;
+          closeAdminAuthModal();
+          renderUI();
+          showToast('Acceso concedido al Panel Administrador');
+        } else {
+          errEl.textContent = 'Contraseña incorrecta. Revisá mayúsculas, minúsculas y símbolos.';
+          errEl.classList.remove('hidden');
+          document.getElementById('admin-password-input').select();
+        }
+      });
+
+      // Selector de iluminación 3D
+      document.querySelectorAll('.light-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyLightingPreset(btn.dataset.light));
+      });
+
+      // Vistas de cámara + Auto-rotar + PNG
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        btn.addEventListener('click', () => moveCameraToPreset(btn.dataset.cam));
+      });
+
+      const btnAuto = document.getElementById('btn-autorotate');
+      btnAuto.addEventListener('click', () => {
+        state.autoRotate = !state.autoRotate;
+        if (state.autoRotate) {
+          btnAuto.classList.add('bg-kubik-green/18', 'text-kubik-neon', 'border-kubik-green/45');
+          btnAuto.classList.remove('text-kubik-muted', 'border-transparent');
+        } else {
+          btnAuto.classList.remove('bg-kubik-green/18', 'text-kubik-neon', 'border-kubik-green/45');
+          btnAuto.classList.add('text-kubik-muted', 'border-transparent');
+        }
+      });
+
+      document.getElementById('btn-screenshot').addEventListener('click', downloadScreenshotPNG);
+
+      // Vista Explosiva
+      const slider = document.getElementById('explode-slider');
+      const pctLabel = document.getElementById('explode-percent');
+      const btnExplode = document.getElementById('btn-explode-toggle');
+
+      function setExplodeUI(val) {
+        const clamped = Math.max(0, Math.min(100, val));
+        slider.value = String(clamped);
+        pctLabel.textContent = `${clamped}%`;
+        state.targetExplodeAmount = clamped / 100;
+        btnExplode.classList.toggle('border-kubik-green', clamped > 0);
+        btnExplode.classList.toggle('text-kubik-neon', clamped > 0);
+      }
+
+      slider.addEventListener('input', (e) => setExplodeUI(Number(e.target.value)));
+      btnExplode.addEventListener('click', () => setExplodeUI(state.targetExplodeAmount > 0.1 ? 0 : 100));
+
+      // Tabs cliente + pills rápidas
+      document.querySelectorAll('.client-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeClientPart = btn.dataset.clientTab;
+          triggerPartFlash(state.activeClientPart);
+          renderUI();
+        });
+      });
+
+      document.querySelectorAll('.quick-part-pill').forEach((btn) => {
+        btn.addEventListener('click', () => selectPartFrom3D(btn.dataset.quickPart));
+      });
+
+      // Combinación clásica Kubik
+      document.getElementById('btn-reset-default').addEventListener('click', () => {
+        pickDefaultCombination();
+        ensureValidSelection();
+        applyAllColorsTo3D();
+        renderUI();
+        showToast('Combinación clásica Kubik3D aplicada', 'info');
+      });
+
+      // Cantidad del diseño actual
+      document.getElementById('btn-qty-minus').addEventListener('click', () => {
+        if (state.designQty > 1) {
+          state.designQty--;
+          renderQtyUI();
+        }
+      });
+      document.getElementById('btn-qty-plus').addEventListener('click', () => {
+        if (state.designQty < 99) {
+          state.designQty++;
+          renderQtyUI();
+        }
+      });
+
+      // Agregar al carrito / Pedir ahora
+      document.getElementById('btn-add-to-cart').addEventListener('click', () => addCurrentDesignToCart(false));
+      document.getElementById('btn-order-now').addEventListener('click', () => addCurrentDesignToCart(true));
+
+      // Acciones del Drawer Carrito
+      document.getElementById('btn-confirm-whatsapp').addEventListener('click', handleConfirmOrderWhatsApp);
+
+      document.getElementById('btn-copy-cart-text').addEventListener('click', () => {
+        if (state.cart.length === 0) {
+          showToast('El carrito está vacío', 'error');
+          return;
+        }
+        const customer = {
+          name: document.getElementById('checkout-name').value.trim() || 'Cliente',
+          city: document.getElementById('checkout-city').value.trim(),
+          notes: document.getElementById('checkout-notes').value.trim(),
+        };
+        const ok = copyTextToClipboard(buildWhatsAppOrderText(customer));
+        showToast(ok ? 'Texto del pedido copiado al portapapeles' : 'No se pudo copiar el texto', ok ? 'success' : 'error');
+      });
+
+      document.getElementById('btn-clear-cart').addEventListener('click', () => {
+        if (state.cart.length === 0) return;
+        openConfirmModal('Vaciar carrito', '¿Seguro que querés quitar todos los diseños del carrito?', clearCart);
+      });
+
+      // Admin: Tabs secciones y partes
+      document.querySelectorAll('.admin-sec-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeAdminSection = btn.dataset.adminSection;
+          renderAdminView();
+        });
+      });
+
+      document.querySelectorAll('.admin-part-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeAdminPart = btn.dataset.adminPart;
+          cancelColorEdit();
+          triggerPartFlash(state.activeAdminPart);
+          renderUI();
+        });
+      });
+
+      // Admin: Color Picker <-> HEX
+      const picker = document.getElementById('input-color-picker');
+      const hexInput = document.getElementById('input-color-hex');
+      picker.addEventListener('input', (e) => { hexInput.value = e.target.value.toUpperCase(); });
+      hexInput.addEventListener('input', (e) => {
+        const norm = normalizeHex(e.target.value);
+        if (norm) picker.value = norm;
+      });
+
+      document.getElementById('btn-preview-form-color').addEventListener('click', () => {
+        const hex = normalizeHex(hexInput.value);
+        if (!hex) {
+          showToast('Ingresá un HEX válido para probar', 'error');
+          return;
+        }
+        const finish = document.getElementById('input-color-finish').value;
+        applyColorToMaterial(state.activeAdminPart, { hex, finish });
+        triggerPartFlash(state.activeAdminPart);
+      });
+
+      document.getElementById('admin-color-form').addEventListener('submit', handleSaveColorForm);
+      document.getElementById('btn-add-all-parts').addEventListener('click', handleAddToAllParts);
+      document.getElementById('btn-cancel-edit').addEventListener('click', cancelColorEdit);
+      document.getElementById('btn-copy-palette').addEventListener('click', handleCopyPalette);
+      document.getElementById('btn-save-settings').addEventListener('click', handleSaveSettings);
+      document.getElementById('btn-admin-logout').addEventListener('click', handleAdminLogout);
+
+      document.getElementById('btn-restore-defaults').addEventListener('click', () => {
+        openConfirmModal(
+          'Restaurar paleta ultra viva',
+          'Se reemplazarán los colores de las 3 partes por la paleta ultra viva inicial de Kubik3D (manteniendo tu WhatsApp, precio y contraseña). ¿Continuar?',
+          async () => {
+            const defaults = createDefaultCatalog();
+            state.catalog.cuerpoPrincipal = defaults.cuerpoPrincipal;
+            state.catalog.cuerpoMedio = defaults.cuerpoMedio;
+            state.catalog.paloSoporte = defaults.paloSoporte;
+            pickDefaultCombination();
+            ensureValidSelection();
+            applyAllColorsTo3D();
+            renderUI();
+            showToast('Paleta ultra viva restaurada');
+            await saveCatalogToFirestore();
+          }
+        );
+      });
+    }
+
+    /* =========================================================================
+       11. INICIO AL CARGAR LA VENTANA
+       ========================================================================= */
+    window.addEventListener('load', () => {
+      init3D();
+      bindEvents();
+      renderUI();
+      animate();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
